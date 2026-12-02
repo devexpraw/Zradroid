@@ -1,0 +1,21 @@
+{
+  "app_name": "Zradroid",
+  "dashboard": "डैशबोर्ड",
+  "devices": "डिवाइस",
+  "location": "स्थान",
+  "history": "स्थान इतिहास",
+  "remote_camera": "रिमोट कैमरा",
+  "sound_around": "आसपास की आवाज़",
+  "live_screen": "लाइव स्क्रीन",
+  "typed_text": "टाइप किया गया टेक्स्ट",
+  "notifications": "सूचनाएं",
+  "settings": "सेटिंग्स",
+  "refresh": "रीफ़्रेश",
+  "connected": "कनेक्टेड",
+  "disconnected": "डिस्कनेक्टेड",
+  "pair_device": "डिवाइस जोड़ें",
+  "pairing_code": "6 अंकों का पेयरिंग कोड",
+  "login": "लॉग इन",
+  "logout": "लॉग आउट",
+  "language": "भाषा"
+}
