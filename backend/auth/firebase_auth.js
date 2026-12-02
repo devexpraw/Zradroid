@@ -1,3 +1,6 @@
+let cachedKeys = null;
+let cacheExpiresAt = 0;
+
 function decodeBase64Url(value) {
     const normalized = value
         .replace(/-/g, "+")
@@ -20,6 +23,43 @@ function decodeJwtPart(value) {
     );
 }
 
+async function getFirebasePublicKeys() {
+    const now = Date.now();
+
+    if (cachedKeys && now < cacheExpiresAt) {
+        return cachedKeys;
+    }
+
+    const response = await fetch(
+        "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+    );
+
+    if (!response.ok) {
+        throw new Error("Firebase public keys unavailable");
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.keys)) {
+        throw new Error("Invalid Firebase public keys");
+    }
+
+    cachedKeys = data.keys;
+
+    const cacheControl =
+        response.headers.get("Cache-Control") || "";
+
+    const match = cacheControl.match(/max-age=(\d+)/);
+
+    const maxAge = match
+        ? Number(match[1])
+        : 300;
+
+    cacheExpiresAt = now + Math.min(maxAge, 3600) * 1000;
+
+    return cachedKeys;
+}
+
 export async function verifyFirebaseToken(request, env) {
     const authorization = request.headers.get("Authorization");
 
@@ -32,6 +72,15 @@ export async function verifyFirebaseToken(request, env) {
     }
 
     const token = authorization.slice(7);
+
+    if (token.length > 10000) {
+        return {
+            success: false,
+            status: 401,
+            error: "Token is too large"
+        };
+    }
+
     const parts = token.split(".");
 
     if (parts.length !== 3) {
@@ -46,47 +95,51 @@ export async function verifyFirebaseToken(request, env) {
         const header = decodeJwtPart(parts[0]);
         const payload = decodeJwtPart(parts[1]);
 
+        const now = Math.floor(Date.now() / 1000);
+        const projectId = env.FIREBASE_PROJECT_ID;
+
         if (
             header.alg !== "RS256" ||
-            header.kid === undefined ||
-            payload.aud !== env.FIREBASE_PROJECT_ID ||
+            header.typ !== "JWT" ||
+            typeof header.kid !== "string" ||
+            payload.aud !== projectId ||
             payload.iss !==
-                `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}` ||
+                `https://securetoken.google.com/${projectId}` ||
             typeof payload.sub !== "string" ||
             payload.sub.length === 0 ||
+            payload.sub.length > 128 ||
             typeof payload.exp !== "number" ||
-            payload.exp <= Math.floor(Date.now() / 1000)
+            typeof payload.iat !== "number" ||
+            typeof payload.auth_time !== "number" ||
+            payload.exp <= now - 30 ||
+            payload.iat > now + 30 ||
+            payload.auth_time > now + 30 ||
+            payload.exp - payload.iat > 3600 ||
+            (typeof payload.nbf === "number" && payload.nbf > now + 30)
         ) {
-            throw new Error("Invalid token claims");
+            throw new Error("Invalid Firebase token claims");
         }
 
-        const response = await fetch(
-            "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+        const keys = await getFirebasePublicKeys();
+
+        const jwk = keys.find(
+            key =>
+                key.kid === header.kid &&
+                key.kty === "RSA" &&
+                key.alg === "RS256" &&
+                key.use === "sig"
         );
 
-        if (!response.ok) {
-            throw new Error("Unable to retrieve Firebase certificates");
+        if (!jwk) {
+            cachedKeys = null;
+            cacheExpiresAt = 0;
+
+            throw new Error("Firebase signing key not found");
         }
 
-        const certificates = await response.json();
-        const certificate = certificates[header.kid];
-
-        if (!certificate) {
-            throw new Error("Signing certificate not found");
-        }
-
-        const pem = certificate
-            .replace(/-----BEGIN CERTIFICATE-----/g, "")
-            .replace(/-----END CERTIFICATE-----/g, "")
-            .replace(/\s/g, "");
-
-        const binary = decodeBase64Url(
-            pem.replace(/\+/g, "-").replace(/\//g, "_")
-        );
-
-        const cryptoKey = await crypto.subtle.importKey(
-            "spki",
-            binary,
+        const publicKey = await crypto.subtle.importKey(
+            "jwk",
+            jwk,
             {
                 name: "RSASSA-PKCS1-v1_5",
                 hash: "SHA-256"
@@ -97,26 +150,15 @@ export async function verifyFirebaseToken(request, env) {
 
         const valid = await crypto.subtle.verify(
             "RSASSA-PKCS1-v1_5",
-            cryptoKey,
+            publicKey,
             decodeBase64Url(parts[2]),
-            new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
+            new TextEncoder().encode(
+                `${parts[0]}.${parts[1]}`
+            )
         );
 
         if (!valid) {
             throw new Error("Invalid token signature");
-        }
-
-        const now = Math.floor(Date.now() / 1000);
-
-        if (
-            typeof payload.iat !== "number" ||
-            payload.iat > now + 300 ||
-            typeof payload.auth_time !== "number" ||
-            payload.auth_time > now + 300 ||
-            typeof payload.exp !== "number" ||
-            payload.exp - payload.iat > 3600
-        ) {
-            throw new Error("Invalid token timestamps");
         }
 
         return {
