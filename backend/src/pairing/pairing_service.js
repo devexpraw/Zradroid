@@ -2,14 +2,14 @@ import {
     generatePairingCode
 } from "./pairing_code.js";
 
-const MAX_CHILD_DEVICES = 4;
+const MAX_ZREDROID_DEVICES = 4;
 
-function validateOwnerUid(ownerUid) {
+function validateZradroidUid(uid) {
     if (
-        typeof ownerUid !== "string" ||
-        ownerUid.trim().length === 0
+        typeof uid !== "string" ||
+        uid.trim().length === 0
     ) {
-        throw new Error("Invalid Parent account.");
+        throw new Error("Invalid Zradroid account.");
     }
 }
 
@@ -22,8 +22,11 @@ function validatePairingSecret(env) {
     }
 }
 
-export async function countActiveChildDevices(env, ownerUid) {
-    validateOwnerUid(ownerUid);
+export async function countActiveZredroidDevices(
+    env,
+    uid
+) {
+    validateZradroidUid(uid);
 
     const result = await env.DB
         .prepare(
@@ -32,19 +35,22 @@ export async function countActiveChildDevices(env, ownerUid) {
              WHERE owner_uid = ?
                AND disconnected_at IS NULL`
         )
-        .bind(ownerUid)
+        .bind(uid)
         .first();
 
     return Number(result?.total ?? 0);
 }
 
-export async function createOrRotatePairingCode(env, ownerUid) {
-    validateOwnerUid(ownerUid);
+export async function createOrRotatePairingCode(
+    env,
+    uid
+) {
+    validateZradroidUid(uid);
     validatePairingSecret(env);
 
-    const activeDevices = await countActiveChildDevices(
+    const activeDevices = await countActiveZredroidDevices(
         env,
-        ownerUid
+        uid
     );
 
     const { code, codeHash } = await generatePairingCode(
@@ -61,7 +67,7 @@ export async function createOrRotatePairingCode(env, ownerUid) {
                  WHERE owner_uid = ?
                    AND revoked_at IS NULL`
             )
-            .bind(ownerUid),
+            .bind(uid),
 
         env.DB
             .prepare(
@@ -71,7 +77,7 @@ export async function createOrRotatePairingCode(env, ownerUid) {
                     code_hash
                  ) VALUES (?, ?, ?)`
             )
-            .bind(pairingCodeId, ownerUid, codeHash)
+            .bind(pairingCodeId, uid, codeHash)
     ]);
 
     return {
@@ -79,10 +85,10 @@ export async function createOrRotatePairingCode(env, ownerUid) {
         code,
         pairingCodeId,
         activeDevices,
-        maxChildDevices: MAX_CHILD_DEVICES
+        maxZredroidDevices: MAX_ZREDROID_DEVICES
     };
 }
 
 export {
-    MAX_CHILD_DEVICES
+    MAX_ZREDROID_DEVICES
 };
