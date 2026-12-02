@@ -1,49 +1,52 @@
-const WIB_TIME_ZONE = 'Asia/Jakarta';
+const WIB_TIME_ZONE = "Asia/Jakarta";
 
 function getWibDateKey(timestamp) {
-  const date = new Date(timestamp);
+    const date = new Date(timestamp);
 
-  if (Number.isNaN(date.getTime())) {
-    throw new Error('Invalid timestamp.');
-  }
+    if (Number.isNaN(date.getTime())) {
+        throw new Error("Invalid timestamp.");
+    }
 
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: WIB_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: WIB_TIME_ZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(date);
 
-  const values = Object.fromEntries(
-    parts.map((part) => [part.type, part.value])
-  );
+    const values = Object.fromEntries(
+        parts.map(part => [part.type, part.value])
+    );
 
-  return `${values.year}-${values.month}-${values.day}`;
+    return `${values.year}-${values.month}-${values.day}`;
 }
 
 function validateLocationPoint(point) {
-  const latitude = Number(point.latitude);
-  const longitude = Number(point.longitude);
+    const latitude = Number(point.latitude);
+    const longitude = Number(point.longitude);
+    const recordedDate = new Date(point.recordedAt);
 
-  if (
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    latitude < -90 ||
-    latitude > 90 ||
-    longitude < -180 ||
-    longitude > 180
-  ) {
-    throw new Error('Invalid GPS coordinates.');
-  }
+    if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180 ||
+        Number.isNaN(recordedDate.getTime())
+    ) {
+        throw new Error("Invalid GPS location data.");
+    }
 
-  return {
-    latitude,
-    longitude,
-    recordedAt: new Date(point.recordedAt).toISOString(),
-  };
+    return {
+        latitude,
+        longitude,
+        recordedAt: recordedDate.toISOString(),
+        localDate: getWibDateKey(recordedDate)
+    };
 }
 
-module.exports = {
-  getWibDateKey,
-  validateLocationPoint,
+export {
+    getWibDateKey,
+    validateLocationPoint
 };
