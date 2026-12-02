@@ -1,3 +1,7 @@
+import 'package:flutter/material.dart';
+import 'app.dart';
+
 void main() {
-  print('Zradroid project initialized');
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ZradroidApp());
 }
