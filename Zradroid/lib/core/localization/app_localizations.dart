@@ -9,24 +9,20 @@ class AppLocalizations {
   AppLocalizations(this.locale, this.translations);
 
   static Future<AppLocalizations> load(Locale locale) async {
-    final code = ['en', 'id', 'hi', 'th', 'vi', 'ar']
-            .contains(locale.languageCode)
+    const languages = ['en', 'id', 'hi', 'th', 'vi', 'ar'];
+
+    final code = languages.contains(locale.languageCode)
         ? locale.languageCode
         : 'en';
 
     final data = await rootBundle.loadString(
-      'assets/translations/$code.json',
+      'lib/core/localization/translations/$code.json',
     );
 
-    return AppLocalizations(
-      Locale(code),
-      json.decode(data),
-    );
+    return AppLocalizations(Locale(code), json.decode(data));
   }
 
-  String text(String key) {
-    return translations[key]?.toString() ?? key;
-  }
+  String text(String key) => translations[key]?.toString() ?? key;
 
   bool get isRTL => locale.languageCode == 'ar';
 
@@ -43,15 +39,13 @@ class AppLocalizationsDelegate
   const AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) {
-    return ['en', 'id', 'hi', 'th', 'vi', 'ar']
-        .contains(locale.languageCode);
-  }
+  bool isSupported(Locale locale) =>
+      ['en', 'id', 'hi', 'th', 'vi', 'ar']
+          .contains(locale.languageCode);
 
   @override
-  Future<AppLocalizations> load(Locale locale) {
-    return AppLocalizations.load(locale);
-  }
+  Future<AppLocalizations> load(Locale locale) =>
+      AppLocalizations.load(locale);
 
   @override
   bool shouldReload(AppLocalizationsDelegate old) => false;
