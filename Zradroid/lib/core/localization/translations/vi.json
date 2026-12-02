@@ -1,0 +1,21 @@
+{
+  "app_name": "Zradroid",
+  "dashboard": "Bảng điều khiển",
+  "devices": "Thiết bị",
+  "location": "Vị trí",
+  "history": "Lịch sử vị trí",
+  "remote_camera": "Camera từ xa",
+  "sound_around": "Âm thanh xung quanh",
+  "live_screen": "Màn hình trực tiếp",
+  "typed_text": "Văn bản đã nhập",
+  "notifications": "Thông báo",
+  "settings": "Cài đặt",
+  "refresh": "Làm mới",
+  "connected": "Đã kết nối",
+  "disconnected": "Đã ngắt kết nối",
+  "pair_device": "Ghép nối thiết bị",
+  "pairing_code": "Mã ghép nối 6 chữ số",
+  "login": "Đăng nhập",
+  "logout": "Đăng xuất",
+  "language": "Ngôn ngữ"
+}
