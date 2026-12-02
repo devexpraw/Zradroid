@@ -1,0 +1,21 @@
+{
+  "app_name": "Zradroid",
+  "dashboard": "Dasbor",
+  "devices": "Perangkat",
+  "location": "Lokasi",
+  "history": "Riwayat Lokasi",
+  "remote_camera": "Kamera Jarak Jauh",
+  "sound_around": "Suara Sekitar",
+  "live_screen": "Layar Langsung",
+  "typed_text": "Aktivitas Teks",
+  "notifications": "Notifikasi",
+  "settings": "Pengaturan",
+  "refresh": "Segarkan",
+  "connected": "Terhubung",
+  "disconnected": "Terputus",
+  "pair_device": "Hubungkan Perangkat",
+  "pairing_code": "Kode Penghubung 6 Digit",
+  "login": "Masuk",
+  "logout": "Keluar",
+  "language": "Bahasa"
+}
