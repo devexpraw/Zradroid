@@ -1,0 +1,9 @@
+# Firebase project configuration
+FIREBASE_PROJECT_ID=zradroid
+
+# Pairing security secret
+# Replace with a randomly generated secret of at least 32 characters.
+PAIRING_CODE_SECRET=REPLACE_WITH_SECURE_RANDOM_SECRET
+
+# Application environment
+APP_ENV=development
