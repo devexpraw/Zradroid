@@ -94,7 +94,12 @@ export default {
                     auth.uid
                 );
 
-                return jsonResponse(result);
+                const { status, ...response } = result;
+
+                return jsonResponse(
+                    response,
+                    status ?? 200
+                );
             } catch {
                 return jsonResponse({
                     success: false,
