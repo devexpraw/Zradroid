@@ -17,9 +17,13 @@ class _LocationMapSectionState
   final MapController locationController = MapController();
 
   LatLng currentPosition = const LatLng(-2.5, 118.0);
+  LatLng? devicePosition;
+
   bool isLoading = false;
 
   Future<void> refreshLocation() async {
+    if (isLoading) return;
+
     setState(() => isLoading = true);
 
     try {
@@ -30,6 +34,7 @@ class _LocationMapSectionState
 
       setState(() {
         currentPosition = position;
+        devicePosition = position;
       });
     } catch (error) {
       if (!mounted) return;
@@ -55,6 +60,8 @@ class _LocationMapSectionState
           Positioned.fill(
             child: OsmMapWidget(
               initialPosition: currentPosition,
+              devicePosition: devicePosition,
+              deviceName: 'This Device',
               onRefresh: refreshLocation,
             ),
           ),
