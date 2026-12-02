@@ -2,6 +2,10 @@ import {
     verifyFirebaseToken
 } from "../auth/firebase_auth.js";
 
+import {
+    createOrRotatePairingCode
+} from "./pairing/pairing_service.js";
+
 function jsonResponse(data, status = 200) {
     return new Response(JSON.stringify(data), {
         status,
@@ -66,6 +70,37 @@ export default {
                     email: auth.email
                 }
             });
+        }
+
+        if (
+            request.method === "POST" &&
+            url.pathname === "/api/pairing/code"
+        ) {
+            const auth = await verifyFirebaseToken(
+                request,
+                env
+            );
+
+            if (!auth.success) {
+                return jsonResponse({
+                    success: false,
+                    error: auth.error
+                }, auth.status);
+            }
+
+            try {
+                const result = await createOrRotatePairingCode(
+                    env,
+                    auth.uid
+                );
+
+                return jsonResponse(result);
+            } catch {
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to create pairing code."
+                }, 500);
+            }
         }
 
         return jsonResponse({
