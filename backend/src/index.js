@@ -1,3 +1,7 @@
+import {
+    verifyFirebaseToken
+} from "../auth/firebase_auth.js";
+
 function jsonResponse(data, status = 200) {
     return new Response(JSON.stringify(data), {
         status,
@@ -12,7 +16,10 @@ export default {
     async fetch(request, env) {
         const url = new URL(request.url);
 
-        if (request.method === "GET" && url.pathname === "/health") {
+        if (
+            request.method === "GET" &&
+            url.pathname === "/health"
+        ) {
             try {
                 const result = await env.DB
                     .prepare("SELECT 1 AS connected")
@@ -27,13 +34,38 @@ export default {
                     service: "zradroid-api",
                     database: "connected"
                 });
-            } catch (error) {
+            } catch {
                 return jsonResponse({
                     success: false,
                     service: "zradroid-api",
                     database: "disconnected"
                 }, 503);
             }
+        }
+
+        if (
+            request.method === "GET" &&
+            url.pathname === "/api/me"
+        ) {
+            const auth = await verifyFirebaseToken(
+                request,
+                env
+            );
+
+            if (!auth.success) {
+                return jsonResponse({
+                    success: false,
+                    error: auth.error
+                }, auth.status);
+            }
+
+            return jsonResponse({
+                success: true,
+                user: {
+                    uid: auth.uid,
+                    email: auth.email
+                }
+            });
         }
 
         return jsonResponse({
