@@ -42,6 +42,11 @@ export async function createOrRotatePairingCode(env, ownerUid) {
     validateOwnerUid(ownerUid);
     validatePairingSecret(env);
 
+    const activeDevices = await countActiveChildDevices(
+        env,
+        ownerUid
+    );
+
     const { code, codeHash } = await generatePairingCode(
         env.PAIRING_CODE_SECRET
     );
@@ -64,15 +69,10 @@ export async function createOrRotatePairingCode(env, ownerUid) {
                     id,
                     owner_uid,
                     code_hash
-                ) VALUES (?, ?, ?)`
+                 ) VALUES (?, ?, ?)`
             )
             .bind(pairingCodeId, ownerUid, codeHash)
     ]);
-
-    const activeDevices = await countActiveChildDevices(
-        env,
-        ownerUid
-    );
 
     return {
         success: true,
