@@ -1,0 +1,21 @@
+{
+  "app_name": "Zradroid",
+  "dashboard": "Dashboard",
+  "devices": "Devices",
+  "location": "Location",
+  "history": "Location History",
+  "remote_camera": "Remote Camera",
+  "sound_around": "Sound Around",
+  "live_screen": "Live Screen",
+  "typed_text": "Typed Text",
+  "notifications": "Notifications",
+  "settings": "Settings",
+  "refresh": "Refresh",
+  "connected": "Connected",
+  "disconnected": "Disconnected",
+  "pair_device": "Pair Device",
+  "pairing_code": "6-Digit Pairing Code",
+  "login": "Sign In",
+  "logout": "Sign Out",
+  "language": "Language"
+}
