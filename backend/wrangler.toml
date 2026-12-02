@@ -13,5 +13,5 @@ enabled = true
 [[d1_databases]]
 binding = "DB"
 database_name = "zradroid-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "8b446204-7b56-4b60-b043-5e5a73c18168"
 migrations_dir = "migrations"
