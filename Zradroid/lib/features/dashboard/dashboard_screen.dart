@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../location/map/location_map_section.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -32,77 +32,30 @@ class DashboardScreen extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 18),
-            _buildMapCard(),
+
+            const LocationMapSection(),
+
             const SizedBox(height: 20),
+
             Text(
               lang.text('devices'),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
+
             _buildDeviceCard(),
+
             const SizedBox(height: 20),
+
             Text(
               'Features',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
+
             _buildFeatureGrid(),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildMapCard() {
-    return Container(
-      height: 210,
-      decoration: BoxDecoration(
-        color: AppTheme.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.cyan.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Stack(
-        children: [
-          const Center(
-            child: Icon(
-              Icons.map_outlined,
-              size: 58,
-              color: AppTheme.cyan,
-            ),
-          ),
-          Positioned(
-            top: 12,
-            left: 14,
-            child: Text(
-              'Live Location',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 4,
-            right: 4,
-            child: IconButton(
-              onPressed: () {},
-              icon: const Icon(
-                Icons.refresh,
-                color: AppTheme.cyan,
-              ),
-            ),
-          ),
-          const Positioned(
-            bottom: 14,
-            left: 14,
-            child: Text(
-              'Map will appear here',
-              style: TextStyle(color: Colors.white70),
-            ),
-          ),
-        ],
       ),
     );
   }
