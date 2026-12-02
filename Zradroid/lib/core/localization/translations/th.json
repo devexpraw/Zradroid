@@ -1,0 +1,22 @@
+
+{
+  "app_name": "Zradroid",
+  "dashboard": "แดชบอร์ด",
+  "devices": "อุปกรณ์",
+  "location": "ตำแหน่ง",
+  "history": "ประวัติตำแหน่ง",
+  "remote_camera": "กล้องระยะไกล",
+  "sound_around": "เสียงรอบตัว",
+  "live_screen": "หน้าจอสด",
+  "typed_text": "ข้อความที่พิมพ์",
+  "notifications": "การแจ้งเตือน",
+  "settings": "การตั้งค่า",
+  "refresh": "รีเฟรช",
+  "connected": "เชื่อมต่อแล้ว",
+  "disconnected": "ตัดการเชื่อมต่อแล้ว",
+  "pair_device": "จับคู่อุปกรณ์",
+  "pairing_code": "รหัสจับคู่ 6 หลัก",
+  "login": "เข้าสู่ระบบ",
+  "logout": "ออกจากระบบ",
+  "language": "ภาษา"
+}
