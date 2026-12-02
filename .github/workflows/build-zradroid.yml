@@ -1,3 +1,4 @@
+
 name: Build Zradroid APK
 
 on:
@@ -9,6 +10,7 @@ on:
 
 jobs:
   build:
+    name: Build Zradroid Release
     runs-on: ubuntu-latest
 
     steps:
@@ -27,6 +29,10 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Android project
+        working-directory: Zradroid
+        run: flutter create --platforms=android --org com.exprawdev .
+
       - name: Install dependencies
         working-directory: Zradroid
         run: flutter pub get
@@ -44,3 +50,5 @@ jobs:
         with:
           name: Zradroid-APK
           path: Zradroid/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
