@@ -9,6 +9,9 @@ on:
       - "backend/**"
       - ".github/workflows/deploy-backend.yml"
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Deploy Cloudflare Worker
