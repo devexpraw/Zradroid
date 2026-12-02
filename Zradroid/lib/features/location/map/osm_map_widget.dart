@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'map_marker.dart';
+
 class OsmMapWidget extends StatelessWidget {
   final LatLng initialPosition;
+  final LatLng? devicePosition;
+  final String? deviceName;
   final VoidCallback? onRefresh;
 
   const OsmMapWidget({
     super.key,
     required this.initialPosition,
+    this.devicePosition,
+    this.deviceName,
     this.onRefresh,
   });
 
@@ -19,6 +25,7 @@ class OsmMapWidget extends StatelessWidget {
       child: Stack(
         children: [
           FlutterMap(
+            key: ValueKey(initialPosition),
             options: MapOptions(
               initialCenter: initialPosition,
               initialZoom: 15,
@@ -29,9 +36,20 @@ class OsmMapWidget extends StatelessWidget {
                     'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.exprawdev.zradroid',
               ),
+              if (devicePosition != null)
+                MarkerLayer(
+                  markers: [
+                    MapMarker.device(
+                      position: devicePosition!,
+                      deviceName: deviceName,
+                    ),
+                  ],
+                ),
               const RichAttributionWidget(
                 attributions: [
-                  TextSourceAttribution('OpenStreetMap contributors'),
+                  TextSourceAttribution(
+                    'OpenStreetMap contributors',
+                  ),
                 ],
               ),
             ],
