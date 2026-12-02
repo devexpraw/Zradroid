@@ -6,6 +6,10 @@ import {
     createOrRotatePairingCode
 } from "./pairing/pairing_service.js";
 
+import {
+    connectZredroid
+} from "./pairing/child_pairing.js";
+
 function jsonResponse(data, status = 200) {
     return new Response(JSON.stringify(data), {
         status,
@@ -104,6 +108,44 @@ export default {
                 return jsonResponse({
                     success: false,
                     error: "Unable to create pairing code."
+                }, 500);
+            }
+        }
+
+        if (
+            request.method === "POST" &&
+            url.pathname === "/api/pairing/connect"
+        ) {
+            const auth = await verifyFirebaseToken(
+                request,
+                env
+            );
+
+            if (!auth.success) {
+                return jsonResponse({
+                    success: false,
+                    error: auth.error
+                }, auth.status);
+            }
+
+            try {
+                const body = await request.json();
+
+                const result = await connectZredroid(
+                    env,
+                    body
+                );
+
+                const { status, ...response } = result;
+
+                return jsonResponse(
+                    response,
+                    status ?? 200
+                );
+            } catch {
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to connect Zredroid."
                 }, 500);
             }
         }
