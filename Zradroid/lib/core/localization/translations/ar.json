@@ -1,0 +1,21 @@
+{
+  "app_name": "Zradroid",
+  "dashboard": "لوحة التحكم",
+  "devices": "الأجهزة",
+  "location": "الموقع",
+  "history": "سجل المواقع",
+  "remote_camera": "الكاميرا عن بُعد",
+  "sound_around": "الصوت المحيط",
+  "live_screen": "الشاشة المباشرة",
+  "typed_text": "النص المكتوب",
+  "notifications": "الإشعارات",
+  "settings": "الإعدادات",
+  "refresh": "تحديث",
+  "connected": "متصل",
+  "disconnected": "غير متصل",
+  "pair_device": "إقران الجهاز",
+  "pairing_code": "رمز إقران من 6 أرقام",
+  "login": "تسجيل الدخول",
+  "logout": "تسجيل الخروج",
+  "language": "اللغة"
+}
