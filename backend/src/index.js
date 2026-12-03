@@ -26,6 +26,21 @@ function jsonResponse(data, status = 200) {
     });
 }
 
+function logServerError(context, error) {
+    // Never log authorization headers, tokens, or secret values.
+    console.error(context, {
+        name: error instanceof Error
+            ? error.name
+            : "UnknownError",
+        message: error instanceof Error
+            ? error.message
+            : "Unknown internal error",
+        stack: error instanceof Error
+            ? error.stack
+            : undefined
+    });
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
@@ -49,7 +64,9 @@ export default {
                     service: "zradroid-api",
                     database: "connected"
                 });
-            } catch {
+            } catch (error) {
+                logServerError("Health check failed", error);
+
                 return jsonResponse({
                     success: false,
                     service: "zradroid-api",
@@ -63,25 +80,34 @@ export default {
             request.method === "GET" &&
             url.pathname === "/api/me"
         ) {
-            const auth = await verifyFirebaseToken(
-                request,
-                env
-            );
+            try {
+                const auth = await verifyFirebaseToken(
+                    request,
+                    env
+                );
 
-            if (!auth.success) {
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+
+                return jsonResponse({
+                    success: true,
+                    user: {
+                        uid: auth.uid,
+                        email: auth.email
+                    }
+                });
+            } catch (error) {
+                logServerError("Firebase account verification failed", error);
+
                 return jsonResponse({
                     success: false,
-                    error: auth.error
-                }, auth.status);
+                    error: "Unable to verify account."
+                }, 500);
             }
-
-            return jsonResponse({
-                success: true,
-                user: {
-                    uid: auth.uid,
-                    email: auth.email
-                }
-            });
         }
 
         // Generate pairing code
@@ -89,16 +115,27 @@ export default {
             request.method === "POST" &&
             url.pathname === "/api/pairing/code"
         ) {
-            const auth = await verifyFirebaseToken(
-                request,
-                env
-            );
+            let auth;
 
-            if (!auth.success) {
+            try {
+                auth = await verifyFirebaseToken(
+                    request,
+                    env
+                );
+
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+            } catch (error) {
+                logServerError("Pairing authentication failed", error);
+
                 return jsonResponse({
                     success: false,
-                    error: auth.error
-                }, auth.status);
+                    error: "Unable to authenticate pairing request."
+                }, 500);
             }
 
             try {
@@ -113,7 +150,9 @@ export default {
                     response,
                     status ?? 200
                 );
-            } catch {
+            } catch (error) {
+                logServerError("Pairing code generation failed", error);
+
                 return jsonResponse({
                     success: false,
                     error: "Unable to create pairing code."
@@ -126,16 +165,27 @@ export default {
             request.method === "POST" &&
             url.pathname === "/api/pairing/connect"
         ) {
-            const auth = await verifyFirebaseToken(
-                request,
-                env
-            );
+            let auth;
 
-            if (!auth.success) {
+            try {
+                auth = await verifyFirebaseToken(
+                    request,
+                    env
+                );
+
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+            } catch (error) {
+                logServerError("Zredroid authentication failed", error);
+
                 return jsonResponse({
                     success: false,
-                    error: auth.error
-                }, auth.status);
+                    error: "Unable to authenticate connection request."
+                }, 500);
             }
 
             try {
@@ -153,7 +203,9 @@ export default {
                     response,
                     status ?? 200
                 );
-            } catch {
+            } catch (error) {
+                logServerError("Zredroid connection failed", error);
+
                 return jsonResponse({
                     success: false,
                     error: "Unable to connect Zredroid."
@@ -166,16 +218,27 @@ export default {
             request.method === "POST" &&
             url.pathname === "/api/location"
         ) {
-            const deviceAuth = await authenticateDevice(
-                request,
-                env
-            );
+            let deviceAuth;
 
-            if (!deviceAuth.success) {
+            try {
+                deviceAuth = await authenticateDevice(
+                    request,
+                    env
+                );
+
+                if (!deviceAuth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: deviceAuth.error
+                    }, deviceAuth.status);
+                }
+            } catch (error) {
+                logServerError("Device authentication failed", error);
+
                 return jsonResponse({
                     success: false,
-                    error: deviceAuth.error
-                }, deviceAuth.status);
+                    error: "Unable to authenticate device."
+                }, 500);
             }
 
             try {
@@ -193,7 +256,9 @@ export default {
                     response,
                     status ?? 200
                 );
-            } catch {
+            } catch (error) {
+                logServerError("GPS location save failed", error);
+
                 return jsonResponse({
                     success: false,
                     error: "Unable to save GPS location."
@@ -206,16 +271,27 @@ export default {
             request.method === "GET" &&
             url.pathname === "/api/devices/locations"
         ) {
-            const auth = await verifyFirebaseToken(
-                request,
-                env
-            );
+            let auth;
 
-            if (!auth.success) {
+            try {
+                auth = await verifyFirebaseToken(
+                    request,
+                    env
+                );
+
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+            } catch (error) {
+                logServerError("Device list authentication failed", error);
+
                 return jsonResponse({
                     success: false,
-                    error: auth.error
-                }, auth.status);
+                    error: "Unable to authenticate device list request."
+                }, 500);
             }
 
             try {
@@ -225,7 +301,9 @@ export default {
                 );
 
                 return jsonResponse(result);
-            } catch {
+            } catch (error) {
+                logServerError("Device locations retrieval failed", error);
+
                 return jsonResponse({
                     success: false,
                     error: "Unable to retrieve device locations."
