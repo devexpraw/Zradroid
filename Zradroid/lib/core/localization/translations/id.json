@@ -1,3 +1,4 @@
+
 {
   "app_name": "Zradroid",
   "dashboard": "Dasbor",
@@ -17,5 +18,19 @@
   "pairing_code": "Kode Penghubung 6 Digit",
   "login": "Masuk",
   "logout": "Keluar",
-  "language": "Bahasa"
+  "language": "Bahasa",
+  "add_device": "Tambah Perangkat",
+  "pairing_instruction": "Masukkan kode penghubung 6 digit yang dibuat oleh Zradroid.",
+  "pairing_not_connected": "Layanan penghubung belum terhubung.",
+  "cancel": "Batal",
+  "continue": "Lanjutkan",
+  "invalid_pairing_code": "Masukkan kode penghubung 6 digit yang valid.",
+  "choose_language": "Pilih bahasa",
+  "manage_devices": "Kelola perangkat yang terhubung",
+  "live_location": "Lokasi Langsung",
+  "connected_devices": "Perangkat Terhubung",
+  "monitoring_features": "Fitur Pemantauan",
+  "monitoring_instruction": "Pilih fitur untuk mengelola perangkat yang telah diizinkan",
+  "no_device_connected": "Belum ada perangkat terhubung",
+  "add_zredroid_instruction": "Tambahkan perangkat Zredroid untuk memulai"
 }
