@@ -1,4 +1,3 @@
-
 name: Build Zradroid APK
 
 on:
@@ -32,6 +31,54 @@ jobs:
       - name: Generate Android project
         working-directory: Zradroid
         run: flutter create --platforms=android --org com.exprawdev .
+
+      - name: Configure Firebase Android
+        run: |
+          set -e
+
+          test -f Zradroid/google-services.json
+
+          cp Zradroid/google-services.json \
+            Zradroid/android/app/google-services.json
+
+          python3 <<'PY'
+          from pathlib import Path
+
+          settings = Path("Zradroid/android/settings.gradle.kts")
+          app_gradle = Path("Zradroid/android/app/build.gradle.kts")
+
+          if not settings.exists() or not app_gradle.exists():
+              raise SystemExit("Expected Kotlin Gradle files were not generated.")
+
+          settings_text = settings.read_text()
+          app_text = app_gradle.read_text()
+
+          settings_plugin = 'id("com.google.gms.google-services") version "4.4.2" apply false'
+
+          if "com.google.gms.google-services" not in settings_text:
+              settings_text = settings_text.replace(
+                  "plugins {",
+                  "plugins {\n    " + settings_plugin,
+                  1
+              )
+
+          app_plugin = 'id("com.google.gms.google-services")'
+
+          if "com.google.gms.google-services" not in app_text:
+              marker = 'id("dev.flutter.flutter-gradle-plugin")'
+
+              if marker not in app_text:
+                  raise SystemExit("Flutter Gradle plugin declaration not found.")
+
+              app_text = app_text.replace(
+                  marker,
+                  marker + "\n    " + app_plugin,
+                  1
+              )
+
+          settings.write_text(settings_text)
+          app_gradle.write_text(app_text)
+          PY
 
       - name: Install dependencies
         working-directory: Zradroid
