@@ -1,7 +1,9 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import 'osm_map_widget.dart';
 import 'map_controller.dart';
 
@@ -36,6 +38,31 @@ class _LocationMapSectionState
     });
   }
 
+  String getLocationErrorMessage(
+    AppLocalizations lang,
+    Object error,
+  ) {
+    final errorCode = error
+        .toString()
+        .replaceFirst('Exception: ', '');
+
+    switch (errorCode) {
+      case 'location_service_disabled':
+        return lang.text('location_service_disabled');
+
+      case 'location_permission_denied':
+        return lang.text('location_permission_denied');
+
+      case 'location_permission_permanently_denied':
+        return lang.text(
+          'location_permission_permanently_denied',
+        );
+
+      default:
+        return lang.text('location_unknown_error');
+    }
+  }
+
   Future<void> refreshLocation() async {
     if (isLoading) return;
 
@@ -54,8 +81,14 @@ class _LocationMapSectionState
     } catch (error) {
       if (!mounted) return;
 
+      final lang = AppLocalizations.of(context);
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
+        SnackBar(
+          content: Text(
+            getLocationErrorMessage(lang, error),
+          ),
+        ),
       );
     } finally {
       if (mounted) {
