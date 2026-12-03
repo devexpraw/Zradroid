@@ -1,3 +1,4 @@
+
 {
   "app_name": "Zradroid",
   "dashboard": "لوحة التحكم",
@@ -17,5 +18,19 @@
   "pairing_code": "رمز إقران من 6 أرقام",
   "login": "تسجيل الدخول",
   "logout": "تسجيل الخروج",
-  "language": "اللغة"
+  "language": "اللغة",
+  "add_device": "إضافة جهاز",
+  "pairing_instruction": "أدخل رمز الإقران المكوّن من 6 أرقام الذي أنشأه Zradroid.",
+  "pairing_not_connected": "خدمة الإقران غير متصلة بعد.",
+  "cancel": "إلغاء",
+  "continue": "متابعة",
+  "invalid_pairing_code": "يرجى إدخال رمز صحيح مكوّن من 6 أرقام.",
+  "choose_language": "اختر اللغة",
+  "manage_devices": "إدارة الأجهزة المتصلة",
+  "live_location": "الموقع المباشر",
+  "connected_devices": "الأجهزة المتصلة",
+  "monitoring_features": "ميزات المراقبة",
+  "monitoring_instruction": "اختر ميزة لإدارة جهاز مصرح به",
+  "no_device_connected": "لا يوجد جهاز متصل",
+  "add_zredroid_instruction": "أضف جهاز Zredroid للبدء"
 }
