@@ -11,6 +11,7 @@ class OsmMapWidget extends StatefulWidget {
   final LatLng initialPosition;
   final LatLng? devicePosition;
   final String? deviceName;
+  final List<Map<String, dynamic>> childDevices;
   final VoidCallback? onRefresh;
   final VoidCallback? onRecenter;
   final MapController mapController;
@@ -21,6 +22,7 @@ class OsmMapWidget extends StatefulWidget {
     required this.mapController,
     this.devicePosition,
     this.deviceName,
+    this.childDevices = const [],
     this.onRefresh,
     this.onRecenter,
   });
@@ -82,9 +84,55 @@ class _OsmMapWidgetState extends State<OsmMapWidget>
     super.dispose();
   }
 
+  List<Marker> _buildMarkers() {
+    final markers = <Marker>[];
+
+    // Parent device marker.
+    if (widget.devicePosition != null) {
+      markers.add(
+        MapMarker.device(
+          position: widget.devicePosition!,
+          deviceName: widget.deviceName ?? 'Parent',
+        ),
+      );
+    }
+
+    // Child device markers.
+    for (final device in widget.childDevices) {
+      final latitude = (device['latitude'] as num?)?.toDouble();
+      final longitude = (device['longitude'] as num?)?.toDouble();
+
+      if (latitude == null || longitude == null) {
+        continue;
+      }
+
+      if (!latitude.isFinite ||
+          !longitude.isFinite ||
+          latitude < -90 ||
+          latitude > 90 ||
+          longitude < -180 ||
+          longitude > 180) {
+        continue;
+      }
+
+      final name =
+          device['deviceName']?.toString() ?? 'Child Device';
+
+      markers.add(
+        MapMarker.device(
+          position: LatLng(latitude, longitude),
+          deviceName: name,
+        ),
+      );
+    }
+
+    return markers;
+  }
+
   @override
   Widget build(BuildContext context) {
     final lang = AppLocalizations.of(context);
+    final markers = _buildMarkers();
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -108,14 +156,9 @@ class _OsmMapWidgetState extends State<OsmMapWidget>
                 maxNativeZoom: 19,
               ),
 
-              if (widget.devicePosition != null)
+              if (markers.isNotEmpty)
                 MarkerLayer(
-                  markers: [
-                    MapMarker.device(
-                      position: widget.devicePosition!,
-                      deviceName: widget.deviceName,
-                    ),
-                  ],
+                  markers: markers,
                 ),
 
               const RichAttributionWidget(
@@ -148,6 +191,33 @@ class _OsmMapWidgetState extends State<OsmMapWidget>
                   },
                 ),
               ],
+            ),
+          ),
+
+          Positioned(
+            left: 10,
+            bottom: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 7,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFF102440),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFF20C4F4)
+                      .withValues(alpha: 0.4),
+                ),
+              ),
+              child: Text(
+                'Child devices: ${widget.childDevices.where((device) => device['latitude'] != null && device['longitude'] != null).length}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
         ],
