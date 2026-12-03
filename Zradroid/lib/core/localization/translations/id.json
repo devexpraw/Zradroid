@@ -32,5 +32,7 @@
   "monitoring_features": "Fitur Pemantauan",
   "monitoring_instruction": "Pilih fitur untuk mengelola perangkat yang telah diizinkan",
   "no_device_connected": "Belum ada perangkat terhubung",
-  "add_zredroid_instruction": "Tambahkan perangkat Zredroid untuk memulai"
+  "add_zredroid_instruction": "Tambahkan perangkat Zredroid untuk memulai",
+  "my_location": "Lokasi Saya",
+  "refresh_location": "Perbarui Lokasi"
 }
