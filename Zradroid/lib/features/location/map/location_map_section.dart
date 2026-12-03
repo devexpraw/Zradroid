@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -20,6 +21,17 @@ class _LocationMapSectionState
   LatLng? devicePosition;
 
   bool isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        refreshLocation();
+      }
+    });
+  }
 
   Future<void> refreshLocation() async {
     if (isLoading) return;
