@@ -1,3 +1,4 @@
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -16,7 +17,8 @@ class ZradroidApp extends StatefulWidget {
 }
 
 class _ZradroidAppState extends State<ZradroidApp> {
-  final LanguageController languageController = LanguageController();
+  final LanguageController languageController =
+      LanguageController();
 
   @override
   void dispose() {
@@ -29,22 +31,34 @@ class _ZradroidAppState extends State<ZradroidApp> {
     return AnimatedBuilder(
       animation: languageController,
       builder: (context, child) {
+        final isRTL =
+            languageController.locale.languageCode == 'ar';
+
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Zradroid',
           theme: AppTheme.dark,
           locale: languageController.locale,
-          supportedLocales: languageController.supportedLocales,
+          supportedLocales:
+              languageController.supportedLocales,
           localizationsDelegates: const [
             AppLocalizationsDelegate(),
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
+          builder: (context, child) {
+            return Directionality(
+              textDirection:
+                  isRTL ? TextDirection.rtl : TextDirection.ltr,
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: StreamBuilder<User?>(
             stream: FirebaseAuth.instance.authStateChanges(),
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
                 return const Scaffold(
                   body: Center(
                     child: CircularProgressIndicator(),
