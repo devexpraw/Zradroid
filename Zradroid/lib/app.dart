@@ -33,21 +33,16 @@ class _ZradroidAppState extends State<ZradroidApp> {
           title: 'Zradroid',
           theme: AppTheme.dark,
           locale: languageController.locale,
-          supportedLocales: const [
-            Locale('en'),
-            Locale('id'),
-            Locale('hi'),
-            Locale('th'),
-            Locale('vi'),
-            Locale('ar'),
-          ],
+          supportedLocales: languageController.supportedLocales,
           localizationsDelegates: const [
             AppLocalizationsDelegate(),
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: const DashboardScreen(),
+          home: DashboardScreen(
+            languageController: languageController,
+          ),
         );
       },
     );
