@@ -1,3 +1,4 @@
+
 {
   "app_name": "Zradroid",
   "dashboard": "डैशबोर्ड",
@@ -10,12 +11,26 @@
   "typed_text": "टाइप किया गया टेक्स्ट",
   "notifications": "सूचनाएं",
   "settings": "सेटिंग्स",
-  "refresh": "रीफ़्रेश",
+  "refresh": "रीफ़्रेश करें",
   "connected": "कनेक्टेड",
   "disconnected": "डिस्कनेक्टेड",
   "pair_device": "डिवाइस जोड़ें",
   "pairing_code": "6 अंकों का पेयरिंग कोड",
-  "login": "लॉग इन",
-  "logout": "लॉग आउट",
-  "language": "भाषा"
+  "login": "साइन इन",
+  "logout": "साइन आउट",
+  "language": "भाषा",
+  "add_device": "डिवाइस जोड़ें",
+  "pairing_instruction": "Zradroid द्वारा बनाया गया 6 अंकों का पेयरिंग कोड दर्ज करें।",
+  "pairing_not_connected": "पेयरिंग सेवा अभी कनेक्ट नहीं है।",
+  "cancel": "रद्द करें",
+  "continue": "जारी रखें",
+  "invalid_pairing_code": "कृपया मान्य 6 अंकों का कोड दर्ज करें।",
+  "choose_language": "भाषा चुनें",
+  "manage_devices": "अपने कनेक्टेड डिवाइस प्रबंधित करें",
+  "live_location": "लाइव लोकेशन",
+  "connected_devices": "कनेक्टेड डिवाइस",
+  "monitoring_features": "निगरानी सुविधाएं",
+  "monitoring_instruction": "अधिकृत डिवाइस प्रबंधित करने के लिए कोई सुविधा चुनें",
+  "no_device_connected": "कोई डिवाइस कनेक्ट नहीं है",
+  "add_zredroid_instruction": "शुरू करने के लिए Zredroid डिवाइस जोड़ें"
 }
