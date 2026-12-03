@@ -1,4 +1,3 @@
-
 name: Build Zradroid APK
 
 on:
@@ -33,7 +32,7 @@ jobs:
         working-directory: Zradroid
         run: flutter create --platforms=android --org com.exprawdev .
 
-      - name: Configure Firebase Android
+      - name: Configure Android Permissions and Firebase
         run: |
           set -e
 
@@ -44,6 +43,46 @@ jobs:
 
           python3 <<'PY'
           from pathlib import Path
+
+          manifest = Path(
+              "Zradroid/android/app/src/main/AndroidManifest.xml"
+          )
+
+          if not manifest.exists():
+              raise SystemExit("AndroidManifest.xml not found.")
+
+          manifest_text = manifest.read_text()
+
+          permissions = [
+              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />',
+              '    <uses-permission android:name="android.permission.CAMERA" />',
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+              '    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+              '    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />',
+              '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />',
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+          ]
+
+          for permission in permissions:
+              permission_name = permission.split('"')[1]
+
+              if permission_name not in manifest_text:
+                  manifest_text = manifest_text.replace(
+                      "<application",
+                      permission + "\n    <application",
+                      1
+                  )
+
+          manifest.write_text(manifest_text)
 
           settings = Path("Zradroid/android/settings.gradle.kts")
           app_gradle = Path("Zradroid/android/app/build.gradle.kts")
