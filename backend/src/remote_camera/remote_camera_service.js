@@ -1,3 +1,7 @@
+import {
+    hasRemoteCameraConsent
+} from "./remote_camera_consent_service.js";
+
 function makeSessionId() {
     return crypto.randomUUID();
 }
@@ -37,27 +41,58 @@ export async function createRemoteCameraSession(
         };
     }
 
+    const consentEnabled = await hasRemoteCameraConsent(
+        env,
+        deviceId
+    );
+
+    if (!consentEnabled) {
+        return {
+            success: false,
+            status: 403,
+            error: "Remote Camera consent has not been enabled on this device."
+        };
+    }
+
     const sessionId = makeSessionId();
 
     const result = await env.DB.prepare(
         `INSERT INTO feature_sessions (
-            id, device_id, feature_type, status
-         )
-         SELECT ?, ?, 'remote_camera', 'pending'
-         WHERE NOT EXISTS (
-             SELECT 1
-             FROM feature_sessions
-             WHERE device_id = ?
-               AND feature_type = 'remote_camera'
-               AND status IN ('pending', 'active')
-         )`
-    ).bind(sessionId, deviceId, deviceId).run();
+            id,
+            device_id,
+            feature_type,
+            status
+        )
+        SELECT
+            ?,
+            ?,
+            'remote_camera',
+            'pending'
+        WHERE EXISTS (
+            SELECT 1
+            FROM remote_camera_consents
+            WHERE device_id = ?
+              AND enabled = 1
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM feature_sessions
+            WHERE device_id = ?
+              AND feature_type = 'remote_camera'
+              AND status IN ('pending', 'active')
+        )`
+    ).bind(
+        sessionId,
+        deviceId,
+        deviceId,
+        deviceId
+    ).run();
 
     if (Number(result?.meta?.changes ?? 0) !== 1) {
         return {
             success: false,
             status: 409,
-            error: "A remote camera session is already active or pending."
+            error: "Consent is disabled or a remote camera session is already pending or active."
         };
     }
 
@@ -206,7 +241,6 @@ export async function endRemoteCameraSession(
                SELECT id
                FROM devices
                WHERE owner_uid = ?
-                 AND disconnected_at IS NULL
            )`
     ).bind(sessionId, ownerUid).run();
 
