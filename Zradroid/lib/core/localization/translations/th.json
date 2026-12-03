@@ -1,3 +1,4 @@
+
 {
   "app_name": "Zradroid",
   "dashboard": "แดชบอร์ด",
@@ -12,8 +13,8 @@
   "settings": "การตั้งค่า",
   "refresh": "รีเฟรช",
   "connected": "เชื่อมต่อแล้ว",
-  "disconnected": "ตัดการเชื่อมต่อแล้ว",
-  "pair_device": "จับคู่อุปกรณ์",
+  "disconnected": "ไม่ได้เชื่อมต่อ",
+  "pair_device": "เชื่อมต่ออุปกรณ์",
   "pairing_code": "รหัสจับคู่ 6 หลัก",
   "login": "เข้าสู่ระบบ",
   "logout": "ออกจากระบบ",
@@ -30,6 +31,8 @@
   "connected_devices": "อุปกรณ์ที่เชื่อมต่อ",
   "monitoring_features": "ฟีเจอร์การตรวจสอบ",
   "monitoring_instruction": "เลือกฟีเจอร์เพื่อจัดการอุปกรณ์ที่ได้รับอนุญาต",
-  "no_device_connected": "ยังไม่มีอุปกรณ์เชื่อมต่อ",
-  "add_zredroid_instruction": "เพิ่มอุปกรณ์ Zredroid เพื่อเริ่มต้น"
+  "no_device_connected": "ไม่มีอุปกรณ์ที่เชื่อมต่อ",
+  "add_zredroid_instruction": "เพิ่มอุปกรณ์ Zredroid เพื่อเริ่มต้น",
+  "my_location": "ตำแหน่งของฉัน",
+  "refresh_location": "รีเฟรชตำแหน่ง"
 }
