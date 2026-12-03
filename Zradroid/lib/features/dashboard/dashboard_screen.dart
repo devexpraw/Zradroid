@@ -5,6 +5,7 @@ import '../../core/localization/language_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/pairing_service.dart';
 import '../../core/device_service.dart';
+import '../../core/remote_camera_service.dart';
 import '../location/map/location_map_section.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -71,6 +72,212 @@ class _DashboardScreenState extends State<DashboardScreen> {
         isLoadingDevices = false;
       });
     }
+  }
+
+  Future<void> _requestRemoteCamera(BuildContext context) async {
+    if (isLoadingDevices) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sedang memuat daftar perangkat.'),
+        ),
+      );
+      return;
+    }
+
+    if (devices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Belum ada perangkat Child yang terhubung.'),
+        ),
+      );
+      return;
+    }
+
+    ConnectedDevice selectedDevice = devices.first;
+    bool loading = false;
+    String? errorMessage;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> submitRequest() async {
+              setDialogState(() {
+                loading = true;
+                errorMessage = null;
+              });
+
+              try {
+                final session =
+                    await RemoteCameraService.createSession(
+                  selectedDevice.deviceId,
+                );
+
+                if (!dialogContext.mounted) return;
+
+                Navigator.pop(dialogContext);
+
+                if (!mounted) return;
+
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Permintaan Remote Camera berhasil dibuat. '
+                      'Status: ${session.status}',
+                    ),
+                    duration: const Duration(seconds: 5),
+                  ),
+                );
+              } on RemoteCameraException catch (error) {
+                if (!dialogContext.mounted) return;
+
+                setDialogState(() {
+                  loading = false;
+                  errorMessage = error.message;
+                });
+              } catch (_) {
+                if (!dialogContext.mounted) return;
+
+                setDialogState(() {
+                  loading = false;
+                  errorMessage =
+                      'Terjadi kesalahan saat menghubungi server.';
+                });
+              }
+            }
+
+            return AlertDialog(
+              backgroundColor: AppTheme.card,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Row(
+                children: [
+                  Icon(
+                    Icons.camera_alt_outlined,
+                    color: AppTheme.cyan,
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Remote Camera',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Pilih perangkat Child tujuan:',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<ConnectedDevice>(
+                    value: selectedDevice,
+                    dropdownColor: AppTheme.card,
+                    style: const TextStyle(
+                      color: Colors.white,
+                    ),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: AppTheme.navy,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: Colors.white24,
+                        ),
+                      ),
+                    ),
+                    items: devices.map((device) {
+                      return DropdownMenuItem<ConnectedDevice>(
+                        value: device,
+                        child: Text(
+                          device.deviceName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: loading
+                        ? null
+                        : (device) {
+                            if (device != null) {
+                              setDialogState(() {
+                                selectedDevice = device;
+                              });
+                            }
+                          },
+                  ),
+                  if (errorMessage != null) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Colors.redAccent.withValues(
+                            alpha: 0.3,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        errorMessage!,
+                        style: const TextStyle(
+                          color: Colors.redAccent,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: loading
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text(
+                    'Batal',
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: loading ? null : submitRequest,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.cyan,
+                    foregroundColor: AppTheme.navy,
+                  ),
+                  child: loading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppTheme.navy,
+                          ),
+                        )
+                      : const Text('Mulai Permintaan'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   void _showAddDeviceDialog(BuildContext context) {
@@ -843,42 +1050,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
       itemBuilder: (context, index) {
         final feature = features[index];
 
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppTheme.card,
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: feature.$3.withValues(alpha: 0.25),
+            onTap: feature.$1 == 'remote_camera'
+                ? () => _requestRemoteCamera(context)
+                : null,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppTheme.card,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: feature.$3.withValues(alpha: 0.25),
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: feature.$3.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Icon(
+                      feature.$2,
+                      color: feature.$3,
+                      size: 29,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    lang.text(feature.$1),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: feature.$3.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(
-                  feature.$2,
-                  color: feature.$3,
-                  size: 29,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                lang.text(feature.$1),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ],
           ),
         );
       },
