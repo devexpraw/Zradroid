@@ -1,3 +1,4 @@
+
 {
   "app_name": "Zradroid",
   "dashboard": "Bảng điều khiển",
@@ -13,17 +14,17 @@
   "refresh": "Làm mới",
   "connected": "Đã kết nối",
   "disconnected": "Đã ngắt kết nối",
-  "pair_device": "Ghép nối thiết bị",
+  "pair_device": "Kết nối thiết bị",
   "pairing_code": "Mã ghép nối 6 chữ số",
   "login": "Đăng nhập",
   "logout": "Đăng xuất",
   "language": "Ngôn ngữ",
   "add_device": "Thêm thiết bị",
-  "pairing_instruction": "Nhập mã ghép nối gồm 6 chữ số do Zradroid tạo.",
+  "pairing_instruction": "Nhập mã ghép nối 6 chữ số do Zradroid tạo.",
   "pairing_not_connected": "Dịch vụ ghép nối chưa được kết nối.",
   "cancel": "Hủy",
   "continue": "Tiếp tục",
-  "invalid_pairing_code": "Vui lòng nhập mã gồm 6 chữ số hợp lệ.",
+  "invalid_pairing_code": "Vui lòng nhập mã hợp lệ gồm 6 chữ số.",
   "choose_language": "Chọn ngôn ngữ",
   "manage_devices": "Quản lý các thiết bị đã kết nối",
   "live_location": "Vị trí trực tiếp",
@@ -31,5 +32,7 @@
   "monitoring_features": "Tính năng giám sát",
   "monitoring_instruction": "Chọn tính năng để quản lý thiết bị đã được cấp quyền",
   "no_device_connected": "Chưa có thiết bị nào được kết nối",
-  "add_zredroid_instruction": "Thêm thiết bị Zredroid để bắt đầu"
+  "add_zredroid_instruction": "Thêm thiết bị Zredroid để bắt đầu",
+  "my_location": "Vị trí của tôi",
+  "refresh_location": "Làm mới vị trí"
 }
