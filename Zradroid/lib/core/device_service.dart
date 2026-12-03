@@ -71,7 +71,7 @@ class DeviceService {
   static const String _baseUrl =
       'https://zradroid-api.exprawdev.workers.dev';
 
-  static Future<List<ConnectedDevice>> getConnectedDevices() async {
+  static Future<String> _getIdToken() async {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
@@ -87,6 +87,12 @@ class DeviceService {
         'Token login tidak tersedia.',
       );
     }
+
+    return idToken;
+  }
+
+  static Future<List<ConnectedDevice>> getConnectedDevices() async {
+    final idToken = await _getIdToken();
 
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15);
@@ -157,18 +163,99 @@ class DeviceService {
     }
   }
 
+  // Get available route history dates for one Child device.
+  static Future<List<String>> getDeviceRouteDates({
+    required String deviceId,
+  }) async {
+    if (deviceId.trim().isEmpty) {
+      throw const DeviceException(
+        'ID perangkat tidak valid.',
+      );
+    }
+
+    final idToken = await _getIdToken();
+
+    final uri = Uri.parse(
+      '$_baseUrl/api/devices/route-dates',
+    ).replace(
+      queryParameters: {
+        'deviceId': deviceId,
+      },
+    );
+
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
+
+    try {
+      final request = await client.getUrl(uri).timeout(
+        const Duration(seconds: 20),
+      );
+
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        'Bearer $idToken',
+      );
+
+      request.headers.set(
+        HttpHeaders.acceptHeader,
+        'application/json',
+      );
+
+      final response = await request.close().timeout(
+        const Duration(seconds: 20),
+      );
+
+      final body = await utf8.decoder.bind(response).join();
+      final dynamic decoded = jsonDecode(body);
+
+      if (decoded is! Map<String, dynamic>) {
+        throw const DeviceException(
+          'Respons tanggal riwayat tidak valid.',
+        );
+      }
+
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300 ||
+          decoded['success'] != true) {
+        throw DeviceException(
+          decoded['error']?.toString() ??
+              'Gagal mengambil tanggal riwayat.',
+        );
+      }
+
+      final dates = decoded['dates'];
+
+      if (dates is! List) {
+        throw const DeviceException(
+          'Daftar tanggal riwayat tidak valid.',
+        );
+      }
+
+      return dates
+          .whereType<String>()
+          .toList();
+    } on TimeoutException {
+      throw const DeviceException(
+        'Koneksi server timeout.',
+      );
+    } on SocketException {
+      throw const DeviceException(
+        'Tidak dapat terhubung ke server.',
+      );
+    } on FormatException {
+      throw const DeviceException(
+        'Respons server tidak dapat dibaca.',
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  // Get route points for one Child device and selected WIB date.
   static Future<List<DeviceRoutePoint>> getDeviceRouteHistory({
     required String deviceId,
     required String date,
   }) async {
-    final user = FirebaseAuth.instance.currentUser;
-
-    if (user == null) {
-      throw const DeviceException(
-        'Silakan login kembali ke akun Google.',
-      );
-    }
-
     if (deviceId.trim().isEmpty) {
       throw const DeviceException(
         'ID perangkat tidak valid.',
@@ -181,13 +268,7 @@ class DeviceService {
       );
     }
 
-    final idToken = await user.getIdToken(true);
-
-    if (idToken == null || idToken.isEmpty) {
-      throw const DeviceException(
-        'Token login tidak tersedia.',
-      );
-    }
+    final idToken = await _getIdToken();
 
     final uri = Uri.parse(
       '$_baseUrl/api/devices/route-history',
