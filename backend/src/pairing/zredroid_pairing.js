@@ -1,3 +1,4 @@
+
 import {
     hashPairingCode,
     isValidPairingCode
@@ -51,6 +52,150 @@ function generateDeviceToken() {
     return Array.from(bytes)
         .map(byte => byte.toString(16).padStart(2, "0"))
         .join("");
+}
+
+async function recordPairingAttempt(
+    env,
+    fingerprintHash,
+    pairingCodeId,
+    success
+) {
+    await env.DB
+        .prepare(
+            `INSERT INTO pairing_attempts (
+                device_fingerprint_hash,
+                pairing_code_id,
+                success
+            ) VALUES (?, ?, ?)`
+        )
+        .bind(
+            fingerprintHash,
+            pairingCodeId,
+            success ? 1 : 0
+        )
+        .run();
+}
+
+function connectionSuccess(
+    device,
+    deviceToken,
+    deviceName,
+    reused
+) {
+    return {
+        success: true,
+        message: reused
+            ? "Existing Zredroid device reconnected successfully."
+            : "Zredroid connected successfully.",
+        deviceId: device.id,
+        deviceToken,
+        deviceName,
+        reused,
+        maxDevices: MAX_ZREDROID_DEVICES
+    };
+}
+
+async function reconnectExistingDevice(
+    env,
+    device,
+    pairingCode,
+    zredroidUid,
+    deviceName,
+    platform,
+    fingerprintHash
+) {
+    const deviceToken = generateDeviceToken();
+    const deviceTokenHash = await sha256(deviceToken);
+
+    const update = await env.DB
+        .prepare(
+            `UPDATE devices
+             SET zredroid_uid = ?,
+                 device_name = ?,
+                 platform = ?,
+                 device_token_hash = ?,
+                 device_fingerprint_hash = ?,
+                 last_seen_at = CURRENT_TIMESTAMP
+             WHERE id = ?
+               AND owner_uid = ?
+               AND disconnected_at IS NULL
+               AND EXISTS (
+                   SELECT 1
+                   FROM pairing_codes
+                   WHERE id = ?
+                     AND revoked_at IS NULL
+               )`
+        )
+        .bind(
+            zredroidUid,
+            deviceName,
+            platform,
+            deviceTokenHash,
+            fingerprintHash,
+            device.id,
+            pairingCode.owner_uid,
+            pairingCode.id
+        )
+        .run();
+
+    if (Number(update?.meta?.changes ?? 0) !== 1) {
+        return {
+            success: false,
+            status: 409,
+            error: "The device connection changed. Please try pairing again."
+        };
+    }
+
+    await env.DB.batch([
+        env.DB
+            .prepare(
+                `INSERT INTO device_pairings (
+                    id,
+                    device_id,
+                    pairing_code_id
+                )
+                SELECT ?, ?, ?
+                WHERE EXISTS (
+                    SELECT 1
+                    FROM devices
+                    WHERE id = ?
+                      AND disconnected_at IS NULL
+                )
+                AND EXISTS (
+                    SELECT 1
+                    FROM pairing_codes
+                    WHERE id = ?
+                      AND revoked_at IS NULL
+                )`
+            )
+            .bind(
+                crypto.randomUUID(),
+                device.id,
+                pairingCode.id,
+                device.id,
+                pairingCode.id
+            ),
+
+        env.DB
+            .prepare(
+                `INSERT INTO pairing_attempts (
+                    device_fingerprint_hash,
+                    pairing_code_id,
+                    success
+                ) VALUES (?, ?, 1)`
+            )
+            .bind(
+                fingerprintHash,
+                pairingCode.id
+            )
+    ]);
+
+    return connectionSuccess(
+        device,
+        deviceToken,
+        deviceName,
+        true
+    );
 }
 
 export async function connectZredroid(
@@ -128,6 +273,9 @@ export async function connectZredroid(
         };
     }
 
+    const normalizedName = deviceName.trim();
+    const normalizedPlatform = platform.trim();
+
     const fingerprintHash = await hashFingerprint(
         fingerprint,
         secret
@@ -154,7 +302,10 @@ export async function connectZredroid(
         };
     }
 
-    const codeHash = await hashPairingCode(code, secret);
+    const codeHash = await hashPairingCode(
+        code,
+        secret
+    );
 
     const pairingCode = await env.DB
         .prepare(
@@ -168,16 +319,12 @@ export async function connectZredroid(
         .first();
 
     if (!pairingCode) {
-        await env.DB
-            .prepare(
-                `INSERT INTO pairing_attempts (
-                    device_fingerprint_hash,
-                    pairing_code_id,
-                    success
-                ) VALUES (?, NULL, 0)`
-            )
-            .bind(fingerprintHash)
-            .run();
+        await recordPairingAttempt(
+            env,
+            fingerprintHash,
+            null,
+            false
+        );
 
         return {
             success: false,
@@ -186,112 +333,180 @@ export async function connectZredroid(
         };
     }
 
+    const existingDevice = await env.DB
+        .prepare(
+            `SELECT id
+             FROM devices
+             WHERE owner_uid = ?
+               AND device_fingerprint_hash = ?
+               AND disconnected_at IS NULL
+             LIMIT 1`
+        )
+        .bind(
+            pairingCode.owner_uid,
+            fingerprintHash
+        )
+        .first();
+
+    if (existingDevice) {
+        return reconnectExistingDevice(
+            env,
+            existingDevice,
+            pairingCode,
+            zredroidUid,
+            normalizedName,
+            normalizedPlatform,
+            fingerprintHash
+        );
+    }
+
     const deviceId = crypto.randomUUID();
     const deviceToken = generateDeviceToken();
     const deviceTokenHash = await sha256(deviceToken);
 
-    const results = await env.DB.batch([
-        env.DB
-            .prepare(
-                `INSERT INTO devices (
-                    id,
-                    owner_uid,
-                    zredroid_uid,
-                    device_name,
-                    platform,
-                    device_token_hash
+    try {
+        const results = await env.DB.batch([
+            env.DB
+                .prepare(
+                    `INSERT INTO devices (
+                        id,
+                        owner_uid,
+                        zredroid_uid,
+                        device_name,
+                        platform,
+                        device_token_hash,
+                        device_fingerprint_hash
+                    )
+                    SELECT ?, ?, ?, ?, ?, ?, ?
+                    WHERE EXISTS (
+                        SELECT 1
+                        FROM pairing_codes
+                        WHERE id = ?
+                          AND revoked_at IS NULL
+                    )
+                    AND (
+                        SELECT COUNT(*)
+                        FROM devices
+                        WHERE owner_uid = ?
+                          AND disconnected_at IS NULL
+                    ) < ?`
                 )
-                SELECT ?, ?, ?, ?, ?, ?
-                WHERE EXISTS (
-                    SELECT 1
-                    FROM pairing_codes
-                    WHERE id = ?
-                      AND revoked_at IS NULL
-                )
-                AND (
-                    SELECT COUNT(*)
-                    FROM devices
-                    WHERE owner_uid = ?
-                      AND disconnected_at IS NULL
-                ) < ?`
-            )
-            .bind(
-                deviceId,
-                pairingCode.owner_uid,
-                zredroidUid,
-                deviceName.trim(),
-                platform,
-                deviceTokenHash,
-                pairingCode.id,
-                pairingCode.owner_uid,
-                MAX_ZREDROID_DEVICES
-            ),
+                .bind(
+                    deviceId,
+                    pairingCode.owner_uid,
+                    zredroidUid,
+                    normalizedName,
+                    normalizedPlatform,
+                    deviceTokenHash,
+                    fingerprintHash,
+                    pairingCode.id,
+                    pairingCode.owner_uid,
+                    MAX_ZREDROID_DEVICES
+                ),
 
-        env.DB
-            .prepare(
-                `INSERT INTO device_pairings (
-                    id,
-                    device_id,
-                    pairing_code_id
-                )
-                SELECT ?, ?, ?
-                WHERE EXISTS (
-                    SELECT 1
-                    FROM devices
-                    WHERE id = ?
-                      AND disconnected_at IS NULL
-                )`
-            )
-            .bind(
-                crypto.randomUUID(),
-                deviceId,
-                pairingCode.id,
-                deviceId
-            ),
-
-        env.DB
-            .prepare(
-                `INSERT INTO pairing_attempts (
-                    device_fingerprint_hash,
-                    pairing_code_id,
-                    success
-                )
-                VALUES (
-                    ?,
-                    ?,
-                    CASE WHEN EXISTS (
+            env.DB
+                .prepare(
+                    `INSERT INTO device_pairings (
+                        id,
+                        device_id,
+                        pairing_code_id
+                    )
+                    SELECT ?, ?, ?
+                    WHERE EXISTS (
                         SELECT 1
                         FROM devices
                         WHERE id = ?
                           AND disconnected_at IS NULL
-                    ) THEN 1 ELSE 0 END
-                )`
+                    )
+                    AND EXISTS (
+                        SELECT 1
+                        FROM pairing_codes
+                        WHERE id = ?
+                          AND revoked_at IS NULL
+                    )`
+                )
+                .bind(
+                    crypto.randomUUID(),
+                    deviceId,
+                    pairingCode.id,
+                    deviceId,
+                    pairingCode.id
+                ),
+
+            env.DB
+                .prepare(
+                    `INSERT INTO pairing_attempts (
+                        device_fingerprint_hash,
+                        pairing_code_id,
+                        success
+                    )
+                    VALUES (
+                        ?,
+                        ?,
+                        CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM devices
+                            WHERE id = ?
+                              AND disconnected_at IS NULL
+                        ) THEN 1 ELSE 0 END
+                    )`
+                )
+                .bind(
+                    fingerprintHash,
+                    pairingCode.id,
+                    deviceId
+                )
+        ]);
+
+        const inserted = Number(
+            results?.[0]?.meta?.changes ?? 0
+        );
+
+        if (inserted !== 1) {
+            return {
+                success: false,
+                status: 409,
+                error: "Pairing code is inactive or the Zradroid account has reached its 4-device limit."
+            };
+        }
+
+        return connectionSuccess(
+            { id: deviceId },
+            deviceToken,
+            normalizedName,
+            false
+        );
+
+    } catch (error) {
+        // Another request may have connected this fingerprint
+        // between the initial lookup and the insert.
+        const racedDevice = await env.DB
+            .prepare(
+                `SELECT id
+                 FROM devices
+                 WHERE owner_uid = ?
+                   AND device_fingerprint_hash = ?
+                   AND disconnected_at IS NULL
+                 LIMIT 1`
             )
             .bind(
-                fingerprintHash,
-                pairingCode.id,
-                deviceId
+                pairingCode.owner_uid,
+                fingerprintHash
             )
-    ]);
+            .first();
 
-    const inserted = Number(
-        results?.[0]?.meta?.changes ?? 0
-    );
+        if (racedDevice) {
+            return reconnectExistingDevice(
+                env,
+                racedDevice,
+                pairingCode,
+                zredroidUid,
+                normalizedName,
+                normalizedPlatform,
+                fingerprintHash
+            );
+        }
 
-    if (inserted !== 1) {
-        return {
-            success: false,
-            status: 409,
-            error: "Pairing code is inactive or the Zradroid account has reached its 4-device limit."
-        };
+        throw error;
     }
-
-    return {
-        success: true,
-        message: "Zredroid connected successfully.",
-        deviceId,
-        deviceToken,
-        deviceName: deviceName.trim(),
-        maxDevices: MAX_ZREDROID_DEVICES
-    };
 }
