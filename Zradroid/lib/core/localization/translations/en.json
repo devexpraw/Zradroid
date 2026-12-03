@@ -32,5 +32,7 @@
   "monitoring_features": "Monitoring Features",
   "monitoring_instruction": "Select a feature to manage an authorized device",
   "no_device_connected": "No device connected",
-  "add_zredroid_instruction": "Add a Zredroid device to get started"
+  "add_zredroid_instruction": "Add a Zredroid device to get started",
+  "my_location": "My Location",
+  "refresh_location": "Refresh Location"
 }
