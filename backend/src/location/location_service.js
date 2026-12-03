@@ -1,3 +1,4 @@
+
 import {
     validateLocationPoint
 } from "./location_history.js";
@@ -178,6 +179,67 @@ export async function getDeviceLocations(env, ownerUid) {
     };
 }
 
+async function getOwnedDevice(env, ownerUid, deviceId) {
+    if (
+        typeof deviceId !== "string" ||
+        deviceId.trim().length === 0
+    ) {
+        return null;
+    }
+
+    return await env.DB
+        .prepare(
+            `SELECT id, device_name, platform
+             FROM devices
+             WHERE id = ?
+               AND owner_uid = ?
+             LIMIT 1`
+        )
+        .bind(deviceId, ownerUid)
+        .first();
+}
+
+// Get available WIB route dates for one Child device.
+export async function getDeviceRouteDates(
+    env,
+    ownerUid,
+    deviceId
+) {
+    const device = await getOwnedDevice(
+        env,
+        ownerUid,
+        deviceId
+    );
+
+    if (!device) {
+        return {
+            success: false,
+            status: 404,
+            error: "Device not found."
+        };
+    }
+
+    const result = await env.DB
+        .prepare(
+            `SELECT DISTINCT local_date AS date
+             FROM location_history
+             WHERE device_id = ?
+             ORDER BY local_date DESC`
+        )
+        .bind(deviceId)
+        .all();
+
+    return {
+        success: true,
+        device: {
+            deviceId: device.id,
+            deviceName: device.device_name,
+            platform: device.platform
+        },
+        dates: (result.results ?? []).map(row => row.date)
+    };
+}
+
 // Get one Child device route for a selected WIB route date.
 export async function getDeviceRouteHistory(
     env,
@@ -185,17 +247,6 @@ export async function getDeviceRouteHistory(
     deviceId,
     date
 ) {
-    if (
-        typeof deviceId !== "string" ||
-        deviceId.trim().length === 0
-    ) {
-        return {
-            success: false,
-            status: 400,
-            error: "Invalid device ID."
-        };
-    }
-
     if (
         typeof date !== "string" ||
         !/^\d{4}-\d{2}-\d{2}$/.test(date)
@@ -207,18 +258,11 @@ export async function getDeviceRouteHistory(
         };
     }
 
-    // Verify that this device belongs to the signed-in Parent.
-    // Disconnected devices remain eligible for historical review.
-    const device = await env.DB
-        .prepare(
-            `SELECT id, device_name, platform
-             FROM devices
-             WHERE id = ?
-               AND owner_uid = ?
-             LIMIT 1`
-        )
-        .bind(deviceId, ownerUid)
-        .first();
+    const device = await getOwnedDevice(
+        env,
+        ownerUid,
+        deviceId
+    );
 
     if (!device) {
         return {
