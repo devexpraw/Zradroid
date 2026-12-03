@@ -1,11 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../../core/localization/app_localizations.dart';
+import '../../core/localization/language_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../location/map/location_map_section.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+  final LanguageController languageController;
+
+  const DashboardScreen({
+    super.key,
+    required this.languageController,
+  });
+
+  static const Map<String, String> languages = {
+    'en': 'English',
+    'id': 'Bahasa Indonesia',
+    'hi': 'हिन्दी',
+    'th': 'ไทย',
+    'vi': 'Tiếng Việt',
+    'ar': 'العربية',
+  };
 
   void _showAddDeviceDialog(BuildContext context) {
     final codeController = TextEditingController();
@@ -62,7 +77,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Pairing connection will be enabled when the device API is connected.',
+                'Pairing API integration is not connected yet.',
                 style: TextStyle(
                   color: Colors.white54,
                   fontSize: 11,
@@ -149,6 +164,49 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Choose language',
+            icon: const Icon(
+              Icons.language,
+              color: AppTheme.cyan,
+            ),
+            color: AppTheme.card,
+            onSelected: languageController.changeLanguage,
+            itemBuilder: (context) {
+              return languages.entries.map((entry) {
+                final selected =
+                    languageController.locale.languageCode ==
+                        entry.key;
+
+                return PopupMenuItem<String>(
+                  value: entry.key,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entry.value,
+                          style: TextStyle(
+                            color: selected
+                                ? AppTheme.cyan
+                                : Colors.white,
+                            fontWeight: selected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      if (selected)
+                        const Icon(
+                          Icons.check,
+                          color: AppTheme.cyan,
+                          size: 18,
+                        ),
+                    ],
+                  ),
+                );
+              }).toList();
+            },
+          ),
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.notifications_none),
@@ -163,7 +221,10 @@ class DashboardScreen extends StatelessWidget {
           children: [
             Text(
               lang.text('dashboard'),
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineMedium
+                  ?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
@@ -217,7 +278,7 @@ class DashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
 
-            _buildFeatureGrid(context),
+            _buildFeatureGrid(),
           ],
         ),
       ),
@@ -306,28 +367,12 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureGrid(BuildContext context) {
+  Widget _buildFeatureGrid() {
     final features = [
-      (
-        'Remote Camera',
-        Icons.camera_alt_outlined,
-        AppTheme.cyan,
-      ),
-      (
-        'Sound Around',
-        Icons.mic_none_rounded,
-        AppTheme.purple,
-      ),
-      (
-        'Live Screen',
-        Icons.screen_share_outlined,
-        AppTheme.blue,
-      ),
-      (
-        'Typed Text',
-        Icons.keyboard_alt_outlined,
-        AppTheme.cyan,
-      ),
+      ('Remote Camera', Icons.camera_alt_outlined, AppTheme.cyan),
+      ('Sound Around', Icons.mic_none_rounded, AppTheme.purple),
+      ('Live Screen', Icons.screen_share_outlined, AppTheme.blue),
+      ('Typed Text', Icons.keyboard_alt_outlined, AppTheme.cyan),
     ];
 
     return GridView.builder(
