@@ -15,12 +15,9 @@ class LocationMapSection extends StatefulWidget {
       _LocationMapSectionState();
 }
 
-class _LocationMapSectionState
-    extends State<LocationMapSection> {
+class _LocationMapSectionState extends State<LocationMapSection> {
   final MapController locationController = MapController();
-
-  final fm.MapController mapController =
-      fm.MapController();
+  final fm.MapController mapController = fm.MapController();
 
   LatLng currentPosition = const LatLng(-2.5, 118.0);
   LatLng? devicePosition;
@@ -49,15 +46,12 @@ class _LocationMapSectionState
     switch (errorCode) {
       case 'location_service_disabled':
         return lang.text('location_service_disabled');
-
       case 'location_permission_denied':
         return lang.text('location_permission_denied');
-
       case 'location_permission_permanently_denied':
         return lang.text(
           'location_permission_permanently_denied',
         );
-
       default:
         return lang.text('location_unknown_error');
     }
@@ -66,7 +60,9 @@ class _LocationMapSectionState
   Future<void> refreshLocation() async {
     if (isLoading) return;
 
-    setState(() => isLoading = true);
+    setState(() {
+      isLoading = true;
+    });
 
     try {
       final position =
@@ -74,10 +70,14 @@ class _LocationMapSectionState
 
       if (!mounted) return;
 
+      // Update the device marker and current location.
       setState(() {
         currentPosition = position;
         devicePosition = position;
       });
+
+      // Move the actual map camera to the GPS coordinates.
+      mapController.move(position, 16);
     } catch (error) {
       if (!mounted) return;
 
@@ -92,7 +92,9 @@ class _LocationMapSectionState
       );
     } finally {
       if (mounted) {
-        setState(() => isLoading = false);
+        setState(() {
+          isLoading = false;
+        });
       }
     }
   }
@@ -100,11 +102,12 @@ class _LocationMapSectionState
   Future<void> recenterMap() async {
     if (devicePosition == null) {
       await refreshLocation();
+      return;
     }
 
-    if (!mounted || devicePosition == null) return;
+    if (!mounted) return;
 
-    mapController.move(devicePosition!, 15);
+    mapController.move(devicePosition!, 16);
   }
 
   @override
