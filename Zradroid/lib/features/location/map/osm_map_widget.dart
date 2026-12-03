@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -6,7 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/localization/app_localizations.dart';
 import 'map_marker.dart';
 
-class OsmMapWidget extends StatelessWidget {
+class OsmMapWidget extends StatefulWidget {
   final LatLng initialPosition;
   final LatLng? devicePosition;
   final String? deviceName;
@@ -25,6 +26,63 @@ class OsmMapWidget extends StatelessWidget {
   });
 
   @override
+  State<OsmMapWidget> createState() => _OsmMapWidgetState();
+}
+
+class _OsmMapWidgetState extends State<OsmMapWidget>
+    with WidgetsBindingObserver {
+  final StreamController<void> _tileResetController =
+      StreamController<void>.broadcast();
+
+  void _resetTiles() {
+    if (!_tileResetController.isClosed) {
+      _tileResetController.add(null);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addObserver(this);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _resetTiles();
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _resetTiles();
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _resetTiles();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _tileResetController.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final lang = AppLocalizations.of(context);
 
@@ -33,26 +91,33 @@ class OsmMapWidget extends StatelessWidget {
       child: Stack(
         children: [
           FlutterMap(
-            mapController: mapController,
+            mapController: widget.mapController,
             options: MapOptions(
-              initialCenter: initialPosition,
+              initialCenter: widget.initialPosition,
               initialZoom: 15,
+              keepAlive: true,
+              backgroundColor: const Color(0xFF102440),
             ),
             children: [
               TileLayer(
                 urlTemplate:
                     'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.exprawdev.zradroid',
+                reset: _tileResetController.stream,
+                panBuffer: 1,
+                maxNativeZoom: 19,
               ),
-              if (devicePosition != null)
+
+              if (widget.devicePosition != null)
                 MarkerLayer(
                   markers: [
                     MapMarker.device(
-                      position: devicePosition!,
-                      deviceName: deviceName,
+                      position: widget.devicePosition!,
+                      deviceName: widget.deviceName,
                     ),
                   ],
                 ),
+
               const RichAttributionWidget(
                 attributions: [
                   TextSourceAttribution(
@@ -71,13 +136,16 @@ class OsmMapWidget extends StatelessWidget {
                 _MapButton(
                   icon: Icons.my_location,
                   tooltip: lang.text('my_location'),
-                  onPressed: onRecenter,
+                  onPressed: widget.onRecenter,
                 ),
                 const SizedBox(height: 8),
                 _MapButton(
                   icon: Icons.refresh,
                   tooltip: lang.text('refresh_location'),
-                  onPressed: onRefresh,
+                  onPressed: () {
+                    _resetTiles();
+                    widget.onRefresh?.call();
+                  },
                 ),
               ],
             ),
