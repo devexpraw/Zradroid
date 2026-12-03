@@ -16,6 +16,14 @@ import {
     getDeviceLocations
 } from "./location/location_service.js";
 
+import {
+    createRemoteCameraSession,
+    getRemoteCameraSessionForParent,
+    getRemoteCameraSessionForDevice,
+    respondToRemoteCameraSession,
+    endRemoteCameraSession
+} from "./remote_camera/remote_camera_service.js";
+
 function jsonResponse(data, status = 200) {
     return new Response(JSON.stringify(data), {
         status,
@@ -26,8 +34,16 @@ function jsonResponse(data, status = 200) {
     });
 }
 
+function resultResponse(result) {
+    const { status, ...response } = result;
+
+    return jsonResponse(
+        response,
+        status ?? 200
+    );
+}
+
 function logServerError(context, error) {
-    // Never log authorization headers, tokens, or secret values.
     console.error(context, {
         name: error instanceof Error
             ? error.name
@@ -41,15 +57,22 @@ function logServerError(context, error) {
     });
 }
 
+async function authenticateParent(request, env) {
+    return verifyFirebaseToken(request, env);
+}
+
+async function authenticateChild(request, env) {
+    return authenticateDevice(request, env);
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
+        const path = url.pathname;
+        const method = request.method;
 
         // Health check
-        if (
-            request.method === "GET" &&
-            url.pathname === "/health"
-        ) {
+        if (method === "GET" && path === "/health") {
             try {
                 const result = await env.DB
                     .prepare("SELECT 1 AS connected")
@@ -76,15 +99,9 @@ export default {
         }
 
         // Firebase account verification
-        if (
-            request.method === "GET" &&
-            url.pathname === "/api/me"
-        ) {
+        if (method === "GET" && path === "/api/me") {
             try {
-                const auth = await verifyFirebaseToken(
-                    request,
-                    env
-                );
+                const auth = await authenticateParent(request, env);
 
                 if (!auth.success) {
                     return jsonResponse({
@@ -101,7 +118,10 @@ export default {
                     }
                 });
             } catch (error) {
-                logServerError("Firebase account verification failed", error);
+                logServerError(
+                    "Firebase account verification failed",
+                    error
+                );
 
                 return jsonResponse({
                     success: false,
@@ -111,17 +131,9 @@ export default {
         }
 
         // Generate pairing code
-        if (
-            request.method === "POST" &&
-            url.pathname === "/api/pairing/code"
-        ) {
-            let auth;
-
+        if (method === "POST" && path === "/api/pairing/code") {
             try {
-                auth = await verifyFirebaseToken(
-                    request,
-                    env
-                );
+                const auth = await authenticateParent(request, env);
 
                 if (!auth.success) {
                     return jsonResponse({
@@ -129,29 +141,18 @@ export default {
                         error: auth.error
                     }, auth.status);
                 }
-            } catch (error) {
-                logServerError("Pairing authentication failed", error);
 
-                return jsonResponse({
-                    success: false,
-                    error: "Unable to authenticate pairing request."
-                }, 500);
-            }
-
-            try {
                 const result = await createOrRotatePairingCode(
                     env,
                     auth.uid
                 );
 
-                const { status, ...response } = result;
-
-                return jsonResponse(
-                    response,
-                    status ?? 200
-                );
+                return resultResponse(result);
             } catch (error) {
-                logServerError("Pairing code generation failed", error);
+                logServerError(
+                    "Pairing code generation failed",
+                    error
+                );
 
                 return jsonResponse({
                     success: false,
@@ -161,17 +162,9 @@ export default {
         }
 
         // Connect Zredroid
-        if (
-            request.method === "POST" &&
-            url.pathname === "/api/pairing/connect"
-        ) {
-            let auth;
-
+        if (method === "POST" && path === "/api/pairing/connect") {
             try {
-                auth = await verifyFirebaseToken(
-                    request,
-                    env
-                );
+                const auth = await authenticateParent(request, env);
 
                 if (!auth.success) {
                     return jsonResponse({
@@ -179,16 +172,7 @@ export default {
                         error: auth.error
                     }, auth.status);
                 }
-            } catch (error) {
-                logServerError("Zredroid authentication failed", error);
 
-                return jsonResponse({
-                    success: false,
-                    error: "Unable to authenticate connection request."
-                }, 500);
-            }
-
-            try {
                 const body = await request.json();
 
                 const result = await connectZredroid(
@@ -197,12 +181,7 @@ export default {
                     body
                 );
 
-                const { status, ...response } = result;
-
-                return jsonResponse(
-                    response,
-                    status ?? 200
-                );
+                return resultResponse(result);
             } catch (error) {
                 logServerError("Zredroid connection failed", error);
 
@@ -214,14 +193,9 @@ export default {
         }
 
         // Receive GPS location from Zredroid
-        if (
-            request.method === "POST" &&
-            url.pathname === "/api/location"
-        ) {
-            let deviceAuth;
-
+        if (method === "POST" && path === "/api/location") {
             try {
-                deviceAuth = await authenticateDevice(
+                const deviceAuth = await authenticateChild(
                     request,
                     env
                 );
@@ -232,16 +206,7 @@ export default {
                         error: deviceAuth.error
                     }, deviceAuth.status);
                 }
-            } catch (error) {
-                logServerError("Device authentication failed", error);
 
-                return jsonResponse({
-                    success: false,
-                    error: "Unable to authenticate device."
-                }, 500);
-            }
-
-            try {
                 const body = await request.json();
 
                 const result = await saveDeviceLocation(
@@ -250,12 +215,7 @@ export default {
                     body
                 );
 
-                const { status, ...response } = result;
-
-                return jsonResponse(
-                    response,
-                    status ?? 200
-                );
+                return resultResponse(result);
             } catch (error) {
                 logServerError("GPS location save failed", error);
 
@@ -268,16 +228,11 @@ export default {
 
         // Get connected devices and latest GPS locations
         if (
-            request.method === "GET" &&
-            url.pathname === "/api/devices/locations"
+            method === "GET" &&
+            path === "/api/devices/locations"
         ) {
-            let auth;
-
             try {
-                auth = await verifyFirebaseToken(
-                    request,
-                    env
-                );
+                const auth = await authenticateParent(request, env);
 
                 if (!auth.success) {
                     return jsonResponse({
@@ -285,16 +240,7 @@ export default {
                         error: auth.error
                     }, auth.status);
                 }
-            } catch (error) {
-                logServerError("Device list authentication failed", error);
 
-                return jsonResponse({
-                    success: false,
-                    error: "Unable to authenticate device list request."
-                }, 500);
-            }
-
-            try {
                 const result = await getDeviceLocations(
                     env,
                     auth.uid
@@ -302,11 +248,206 @@ export default {
 
                 return jsonResponse(result);
             } catch (error) {
-                logServerError("Device locations retrieval failed", error);
+                logServerError(
+                    "Device locations retrieval failed",
+                    error
+                );
 
                 return jsonResponse({
                     success: false,
                     error: "Unable to retrieve device locations."
+                }, 500);
+            }
+        }
+
+        // ==========================================
+        // REMOTE CAMERA
+        // ==========================================
+
+        // Parent creates a camera session
+        if (
+            method === "POST" &&
+            path === "/api/remote-camera/sessions"
+        ) {
+            try {
+                const auth = await authenticateParent(request, env);
+
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+
+                const body = await request.json();
+
+                const result = await createRemoteCameraSession(
+                    env,
+                    auth.uid,
+                    body.deviceId
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Remote camera session creation failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to create remote camera session."
+                }, 500);
+            }
+        }
+
+        // Parent gets a specific camera session
+        const sessionMatch = path.match(
+            /^\/api\/remote-camera\/sessions\/([a-f0-9-]+)$/i
+        );
+
+        if (method === "GET" && sessionMatch) {
+            try {
+                const auth = await authenticateParent(request, env);
+
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+
+                const result = await getRemoteCameraSessionForParent(
+                    env,
+                    auth.uid,
+                    sessionMatch[1]
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Remote camera session retrieval failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to retrieve remote camera session."
+                }, 500);
+            }
+        }
+
+        // Parent ends a camera session
+        const endMatch = path.match(
+            /^\/api\/remote-camera\/sessions\/([a-f0-9-]+)\/end$/i
+        );
+
+        if (method === "POST" && endMatch) {
+            try {
+                const auth = await authenticateParent(request, env);
+
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+
+                const result = await endRemoteCameraSession(
+                    env,
+                    auth.uid,
+                    endMatch[1]
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Remote camera session termination failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to end remote camera session."
+                }, 500);
+            }
+        }
+
+        // Child checks for a pending camera request
+        if (
+            method === "GET" &&
+            path === "/api/remote-camera/pending-session"
+        ) {
+            try {
+                const deviceAuth = await authenticateChild(
+                    request,
+                    env
+                );
+
+                if (!deviceAuth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: deviceAuth.error
+                    }, deviceAuth.status);
+                }
+
+                const result = await getRemoteCameraSessionForDevice(
+                    env,
+                    deviceAuth.device.id
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Remote camera pending-session check failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to check camera session."
+                }, 500);
+            }
+        }
+
+        // Child accepts or rejects a camera request
+        const respondMatch = path.match(
+            /^\/api\/remote-camera\/sessions\/([a-f0-9-]+)\/respond$/i
+        );
+
+        if (method === "POST" && respondMatch) {
+            try {
+                const deviceAuth = await authenticateChild(
+                    request,
+                    env
+                );
+
+                if (!deviceAuth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: deviceAuth.error
+                    }, deviceAuth.status);
+                }
+
+                const body = await request.json();
+
+                const result = await respondToRemoteCameraSession(
+                    env,
+                    deviceAuth.device.id,
+                    respondMatch[1],
+                    body.accepted
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Remote camera session response failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to respond to camera request."
                 }, 500);
             }
         }
