@@ -1,3 +1,4 @@
+
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -7,7 +8,7 @@ class MapController {
         await Geolocator.isLocationServiceEnabled();
 
     if (!serviceEnabled) {
-      throw Exception('Location service is disabled.');
+      throw Exception('location_service_disabled');
     }
 
     var permission = await Geolocator.checkPermission();
@@ -17,13 +18,11 @@ class MapController {
     }
 
     if (permission == LocationPermission.denied) {
-      throw Exception('Location permission denied.');
+      throw Exception('location_permission_denied');
     }
 
     if (permission == LocationPermission.deniedForever) {
-      throw Exception(
-        'Location permission permanently denied.',
-      );
+      throw Exception('location_permission_permanently_denied');
     }
 
     final position = await Geolocator.getCurrentPosition(
