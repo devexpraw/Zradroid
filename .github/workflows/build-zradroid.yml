@@ -32,6 +32,38 @@ jobs:
         working-directory: Zradroid
         run: flutter create --platforms=android --org com.exprawdev .
 
+      - name: Install Android NDK with retries
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          NDK_VERSION="28.2.13676358"
+          NDK_PATH="$ANDROID_HOME/ndk/$NDK_VERSION"
+
+          test -x "$SDKMANAGER"
+
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
+
+            if yes | "$SDKMANAGER" --install "ndk;$NDK_VERSION" --channel=0; then
+              if test -s "$NDK_PATH/source.properties"; then
+                echo "Android NDK $NDK_VERSION installed successfully."
+                exit 0
+              fi
+            fi
+
+            echo "NDK installation was incomplete."
+            rm -rf "$NDK_PATH"
+
+            if [ "$attempt" -lt 3 ]; then
+              sleep 15
+            fi
+          done
+
+          echo "Unable to install Android NDK after 3 attempts."
+          exit 1
+
       - name: Restore Android release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -179,7 +211,8 @@ jobs:
               root_text += "\n" + lint_workaround
 
           settings.write_text(settings_text)
-          app_gradle.write_text(app_text)
+          app_text_path = Path("Zradroid/android/app/build.gradle.kts")
+          app_text_path.write_text(app_text)
           root_gradle.write_text(root_text)
           PY
 
