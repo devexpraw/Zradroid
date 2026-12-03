@@ -1,3 +1,4 @@
+
 import {
     hasRemoteCameraConsent
 } from "./remote_camera_consent_service.js";
@@ -61,13 +62,15 @@ export async function createRemoteCameraSession(
             id,
             device_id,
             feature_type,
-            status
+            status,
+            started_at
         )
         SELECT
             ?,
             ?,
             'remote_camera',
-            'pending'
+            'active',
+            CURRENT_TIMESTAMP
         WHERE EXISTS (
             SELECT 1
             FROM remote_camera_consents
@@ -103,7 +106,7 @@ export async function createRemoteCameraSession(
             deviceId,
             deviceName: device.device_name,
             feature: "remote_camera",
-            status: "pending"
+            status: "active"
         }
     };
 }
