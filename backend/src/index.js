@@ -24,6 +24,10 @@ import {
     endRemoteCameraSession
 } from "./remote_camera/remote_camera_service.js";
 
+import {
+    setRemoteCameraConsent
+} from "./remote_camera/remote_camera_consent_service.js";
+
 function jsonResponse(data, status = 200) {
     return new Response(JSON.stringify(data), {
         status,
@@ -256,6 +260,50 @@ export default {
                 return jsonResponse({
                     success: false,
                     error: "Unable to retrieve device locations."
+                }, 500);
+            }
+        }
+
+        // ==========================================
+        // REMOTE CAMERA CONSENT
+        // ==========================================
+
+        // Child enables or revokes remote camera consent
+        if (
+            method === "POST" &&
+            path === "/api/remote-camera/consent"
+        ) {
+            try {
+                const deviceAuth = await authenticateChild(
+                    request,
+                    env
+                );
+
+                if (!deviceAuth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: deviceAuth.error
+                    }, deviceAuth.status);
+                }
+
+                const body = await request.json();
+
+                const result = await setRemoteCameraConsent(
+                    env,
+                    deviceAuth.device.id,
+                    body.enabled
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Remote camera consent update failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to update remote camera consent."
                 }, 500);
             }
         }
