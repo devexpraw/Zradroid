@@ -1,9 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/language_controller.dart';
+import 'features/auth/login_screen.dart';
 import 'features/dashboard/dashboard_screen.dart';
 
 class ZradroidApp extends StatefulWidget {
@@ -14,8 +16,7 @@ class ZradroidApp extends StatefulWidget {
 }
 
 class _ZradroidAppState extends State<ZradroidApp> {
-  final LanguageController languageController =
-      LanguageController();
+  final LanguageController languageController = LanguageController();
 
   @override
   void dispose() {
@@ -40,8 +41,27 @@ class _ZradroidAppState extends State<ZradroidApp> {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: DashboardScreen(
-            languageController: languageController,
+          home: StreamBuilder<User?>(
+            stream: FirebaseAuth.instance.authStateChanges(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+
+              if (snapshot.hasData) {
+                return DashboardScreen(
+                  languageController: languageController,
+                );
+              }
+
+              return LoginScreen(
+                languageController: languageController,
+              );
+            },
           ),
         );
       },
