@@ -1,3 +1,4 @@
+
 import {
     verifyFirebaseToken
 } from "../auth/firebase_auth.js";
@@ -301,6 +302,44 @@ export default {
                 return jsonResponse({
                     success: false,
                     error: "Unable to disconnect device."
+                }, 500);
+            }
+        }
+
+        // Child disconnects its own device using its device token
+        if (
+            method === "POST" &&
+            path === "/api/device/disconnect-self"
+        ) {
+            try {
+                const deviceAuth = await authenticateChild(
+                    request,
+                    env
+                );
+
+                if (!deviceAuth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: deviceAuth.error
+                    }, deviceAuth.status);
+                }
+
+                const result = await disconnectDevice(
+                    env,
+                    deviceAuth.device.owner_uid,
+                    deviceAuth.device.id
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Child self-disconnection failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to disconnect this device."
                 }, 500);
             }
         }
