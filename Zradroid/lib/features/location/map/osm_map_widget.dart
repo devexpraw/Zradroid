@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import 'map_marker.dart';
 
 class OsmMapWidget extends StatelessWidget {
@@ -25,6 +26,8 @@ class OsmMapWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = AppLocalizations.of(context);
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Stack(
@@ -67,13 +70,13 @@ class OsmMapWidget extends StatelessWidget {
               children: [
                 _MapButton(
                   icon: Icons.my_location,
-                  tooltip: 'My location',
+                  tooltip: lang.text('my_location'),
                   onPressed: onRecenter,
                 ),
                 const SizedBox(height: 8),
                 _MapButton(
                   icon: Icons.refresh,
-                  tooltip: 'Refresh location',
+                  tooltip: lang.text('refresh_location'),
                   onPressed: onRefresh,
                 ),
               ],
