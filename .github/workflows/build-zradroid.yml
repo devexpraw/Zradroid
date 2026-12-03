@@ -35,7 +35,7 @@ jobs:
       - name: Install Android NDK with retries
         shell: bash
         run: |
-          set -euo pipefail
+          set -eu
 
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           NDK_VERSION="28.2.13676358"
@@ -44,24 +44,29 @@ jobs:
           test -x "$SDKMANAGER"
 
           for attempt in 1 2 3; do
-            echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
+            echo "Installing Android NDK (attempt $attempt/3)"
 
-            if yes | "$SDKMANAGER" --install "ndk;$NDK_VERSION" --channel=0; then
-              if test -s "$NDK_PATH/source.properties"; then
-                echo "Android NDK $NDK_VERSION installed successfully."
-                exit 0
-              fi
+            rm -rf "$NDK_PATH"
+
+            set +e
+            yes | "$SDKMANAGER" --install "ndk;$NDK_VERSION" --channel=0
+            INSTALL_STATUS=${PIPESTATUS[1]}
+            set -e
+
+            if [ "$INSTALL_STATUS" -eq 0 ] && \
+               test -s "$NDK_PATH/source.properties"; then
+              echo "NDK installed successfully."
+              exit 0
             fi
 
-            echo "NDK installation was incomplete."
-            rm -rf "$NDK_PATH"
+            echo "NDK installation incomplete."
 
             if [ "$attempt" -lt 3 ]; then
               sleep 15
             fi
           done
 
-          echo "Unable to install Android NDK after 3 attempts."
+          echo "NDK installation failed after 3 attempts."
           exit 1
 
       - name: Restore Android release keystore
