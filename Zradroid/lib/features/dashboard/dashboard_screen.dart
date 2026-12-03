@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 
 import '../../core/localization/app_localizations.dart';
 import '../../core/localization/language_controller.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/pairing_service.dart';
 import '../location/map/location_map_section.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -24,109 +24,316 @@ class DashboardScreen extends StatelessWidget {
   };
 
   void _showAddDeviceDialog(BuildContext context) {
-    final lang = AppLocalizations.of(context);
-    final codeController = TextEditingController();
-
     showDialog(
       context: context,
+      barrierDismissible: true,
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppTheme.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
-          title: Text(
-            lang.text('add_device'),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                lang.text('pairing_instruction'),
-                style: const TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 18),
-              TextField(
-                controller: codeController,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  letterSpacing: 8,
-                  fontWeight: FontWeight.bold,
-                ),
-                decoration: InputDecoration(
-                  counterText: '',
-                  hintText: '000000',
-                  hintStyle: const TextStyle(
-                    color: Colors.white30,
-                    letterSpacing: 8,
-                  ),
-                  filled: true,
-                  fillColor: AppTheme.navy,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                lang.text('pairing_not_connected'),
-                style: const TextStyle(
-                  color: Colors.white54,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(lang.text('cancel')),
-            ),
-            FilledButton(
-              onPressed: () {
-                final code = codeController.text.trim();
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            PairingCodeResult? pairingResult;
+            String? errorMessage;
+            bool loading = false;
 
-                if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        lang.text('invalid_pairing_code'),
+            Future<void> generateCode() async {
+              setDialogState(() {
+                loading = true;
+                errorMessage = null;
+              });
+
+              try {
+                final result =
+                    await PairingService.generateCode();
+
+                if (!dialogContext.mounted) return;
+
+                setDialogState(() {
+                  pairingResult = result;
+                  loading = false;
+                });
+              } on PairingException catch (error) {
+                if (!dialogContext.mounted) return;
+
+                setDialogState(() {
+                  errorMessage = error.message;
+                  loading = false;
+                });
+              } catch (_) {
+                if (!dialogContext.mounted) return;
+
+                setDialogState(() {
+                  errorMessage =
+                      'Terjadi kesalahan. Silakan coba lagi.';
+                  loading = false;
+                });
+              }
+            }
+
+            return AlertDialog(
+              backgroundColor: AppTheme.card,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              title: const Row(
+                children: [
+                  Icon(
+                    Icons.link_rounded,
+                    color: AppTheme.cyan,
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Pair Zredroid',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  );
-                  return;
-                }
+                  ),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Buat kode penghubung untuk aplikasi Zredroid '
+                      'di perangkat yang ingin dihubungkan.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
 
-                Navigator.pop(dialogContext);
+                    if (pairingResult == null && !loading)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppTheme.navy,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppTheme.cyan.withValues(
+                              alpha: 0.25,
+                            ),
+                          ),
+                        ),
+                        child: const Column(
+                          children: [
+                            Icon(
+                              Icons.password_rounded,
+                              color: AppTheme.cyan,
+                              size: 38,
+                            ),
+                            SizedBox(height: 10),
+                            Text(
+                              'Belum ada kode pairing',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            SizedBox(height: 5),
+                            Text(
+                              'Tekan tombol di bawah untuk membuat '
+                              'kode penghubung.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      lang.text('pairing_not_connected'),
+                    if (loading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 25),
+                        child: Column(
+                          children: [
+                            CircularProgressIndicator(
+                              color: AppTheme.cyan,
+                            ),
+                            SizedBox(height: 14),
+                            Text(
+                              'Membuat kode pairing...',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    if (pairingResult != null && !loading) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 22,
+                          horizontal: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.navy,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppTheme.cyan.withValues(
+                              alpha: 0.4,
+                            ),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'YOUR PAIRING CODE',
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 11,
+                                letterSpacing: 1.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SelectableText(
+                              pairingResult!.code,
+                              style: const TextStyle(
+                                color: AppTheme.cyan,
+                                fontSize: 34,
+                                letterSpacing: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Masukkan kode ini di aplikasi Zredroid.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: AppTheme.navy.withValues(
+                            alpha: 0.7,
+                          ),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.devices_rounded,
+                              color: AppTheme.cyan,
+                              size: 21,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Perangkat terhubung: '
+                                '${pairingResult!.activeDevices}'
+                                ' / ${pairingResult!.maxDevices}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
+                    if (errorMessage != null) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.redAccent.withValues(
+                              alpha: 0.3,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: Colors.redAccent,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                errorMessage!,
+                                style: const TextStyle(
+                                  color: Colors.redAccent,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: loading
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text(
+                    'Close',
+                    style: TextStyle(
+                      color: Colors.white54,
                     ),
                   ),
-                );
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.cyan,
-                foregroundColor: AppTheme.navy,
-              ),
-              child: Text(lang.text('continue')),
-            ),
-          ],
+                ),
+                FilledButton.icon(
+                  onPressed: loading ? null : generateCode,
+                  icon: Icon(
+                    pairingResult == null
+                        ? Icons.add_link
+                        : Icons.refresh,
+                    size: 18,
+                  ),
+                  label: Text(
+                    pairingResult == null
+                        ? 'Buat Kode'
+                        : 'Ganti Kode',
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.cyan,
+                    foregroundColor: AppTheme.navy,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
-    ).then((_) => codeController.dispose());
+    );
   }
 
   @override
