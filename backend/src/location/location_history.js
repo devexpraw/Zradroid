@@ -1,4 +1,6 @@
+
 const WIB_TIME_ZONE = "Asia/Jakarta";
+const ROUTE_DAY_START_HOUR = 7;
 
 function getWibDateKey(timestamp) {
     const date = new Date(timestamp);
@@ -7,12 +9,19 @@ function getWibDateKey(timestamp) {
         throw new Error("Invalid timestamp.");
     }
 
+    // A route day starts at 07:00 WIB.
+    // Shift the timestamp back by seven hours before
+    // determining its route date.
+    const routeDate = new Date(
+        date.getTime() - ROUTE_DAY_START_HOUR * 60 * 60 * 1000
+    );
+
     const parts = new Intl.DateTimeFormat("en-CA", {
         timeZone: WIB_TIME_ZONE,
         year: "numeric",
         month: "2-digit",
         day: "2-digit"
-    }).formatToParts(date);
+    }).formatToParts(routeDate);
 
     const values = Object.fromEntries(
         parts.map(part => [part.type, part.value])
