@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'osm_map_widget.dart';
@@ -16,6 +16,9 @@ class LocationMapSection extends StatefulWidget {
 class _LocationMapSectionState
     extends State<LocationMapSection> {
   final MapController locationController = MapController();
+  final FlutterMapController = MapController();
+
+  final mapController = flutter_map.MapController();
 
   LatLng currentPosition = const LatLng(-2.5, 118.0);
   LatLng? devicePosition;
@@ -52,15 +55,23 @@ class _LocationMapSectionState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString()),
-        ),
+        SnackBar(content: Text(error.toString())),
       );
     } finally {
       if (mounted) {
         setState(() => isLoading = false);
       }
     }
+  }
+
+  Future<void> recenterMap() async {
+    if (devicePosition == null) {
+      await refreshLocation();
+    }
+
+    if (!mounted || devicePosition == null) return;
+
+    mapController.move(devicePosition!, 15);
   }
 
   @override
@@ -71,10 +82,12 @@ class _LocationMapSectionState
         children: [
           Positioned.fill(
             child: OsmMapWidget(
+              mapController: mapController,
               initialPosition: currentPosition,
               devicePosition: devicePosition,
               deviceName: 'This Device',
               onRefresh: refreshLocation,
+              onRecenter: recenterMap,
             ),
           ),
           if (isLoading)
