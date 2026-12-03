@@ -8,7 +8,7 @@ import {
 
 import {
     connectZredroid
-} from "./pairing/child_pairing.js";
+} from "./pairing/zredroid_pairing.js";
 
 function jsonResponse(data, status = 200) {
     return new Response(JSON.stringify(data), {
@@ -133,6 +133,7 @@ export default {
 
                 const result = await connectZredroid(
                     env,
+                    auth.uid,
                     body
                 );
 
