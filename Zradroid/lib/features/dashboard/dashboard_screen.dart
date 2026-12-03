@@ -24,16 +24,16 @@ class DashboardScreen extends StatelessWidget {
   };
 
   void _showAddDeviceDialog(BuildContext context) {
+    PairingCodeResult? pairingResult;
+    String? errorMessage;
+    bool loading = false;
+
     showDialog(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: false,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            PairingCodeResult? pairingResult;
-            String? errorMessage;
-            bool loading = false;
-
             Future<void> generateCode() async {
               setDialogState(() {
                 loading = true;
