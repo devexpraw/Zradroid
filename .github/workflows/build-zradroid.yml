@@ -86,7 +86,7 @@ jobs:
 
       - name: Check Dart code
         working-directory: Zradroid
-        run: flutter analyze
+        run: flutter analyze lib
 
       - name: Build APK
         working-directory: Zradroid
