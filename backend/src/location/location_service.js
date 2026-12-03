@@ -1,4 +1,3 @@
-
 import {
     validateLocationPoint
 } from "./location_history.js";
@@ -176,5 +175,83 @@ export async function getDeviceLocations(env, ownerUid) {
     return {
         success: true,
         devices: result.results ?? []
+    };
+}
+
+// Get one Child device route for a selected WIB route date.
+export async function getDeviceRouteHistory(
+    env,
+    ownerUid,
+    deviceId,
+    date
+) {
+    if (
+        typeof deviceId !== "string" ||
+        deviceId.trim().length === 0
+    ) {
+        return {
+            success: false,
+            status: 400,
+            error: "Invalid device ID."
+        };
+    }
+
+    if (
+        typeof date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    ) {
+        return {
+            success: false,
+            status: 400,
+            error: "Invalid route date. Use YYYY-MM-DD."
+        };
+    }
+
+    // Verify that this device belongs to the signed-in Parent.
+    // Disconnected devices remain eligible for historical review.
+    const device = await env.DB
+        .prepare(
+            `SELECT id, device_name, platform
+             FROM devices
+             WHERE id = ?
+               AND owner_uid = ?
+             LIMIT 1`
+        )
+        .bind(deviceId, ownerUid)
+        .first();
+
+    if (!device) {
+        return {
+            success: false,
+            status: 404,
+            error: "Device not found."
+        };
+    }
+
+    const result = await env.DB
+        .prepare(
+            `SELECT
+                latitude,
+                longitude,
+                accuracy_m AS accuracy,
+                recorded_at AS recordedAt,
+                local_date AS localDate
+             FROM location_history
+             WHERE device_id = ?
+               AND local_date = ?
+             ORDER BY recorded_at ASC, id ASC`
+        )
+        .bind(deviceId, date)
+        .all();
+
+    return {
+        success: true,
+        device: {
+            deviceId: device.id,
+            deviceName: device.device_name,
+            platform: device.platform
+        },
+        date,
+        route: result.results ?? []
     };
 }
