@@ -140,6 +140,10 @@ jobs:
         working-directory: Zradroid
         run: flutter pub get
 
+      - name: Generate Android signing fingerprints
+        working-directory: Zradroid/android
+        run: ./gradlew signingReport
+
       - name: Check Dart code
         working-directory: Zradroid
         run: flutter analyze --no-fatal-infos lib
