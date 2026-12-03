@@ -17,6 +17,10 @@ import {
 } from "./location/location_service.js";
 
 import {
+    disconnectDevice
+} from "./location/disconnect_device.js";
+
+import {
     createRemoteCameraSession,
     getRemoteCameraSessionForParent,
     getRemoteCameraSessionForDevice,
@@ -260,6 +264,43 @@ export default {
                 return jsonResponse({
                     success: false,
                     error: "Unable to retrieve device locations."
+                }, 500);
+            }
+        }
+
+        // Parent disconnects a Child device
+        if (
+            method === "POST" &&
+            path === "/api/devices/disconnect"
+        ) {
+            try {
+                const auth = await authenticateParent(request, env);
+
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+
+                const body = await request.json();
+
+                const result = await disconnectDevice(
+                    env,
+                    auth.uid,
+                    body.deviceId
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Device disconnection failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to disconnect device."
                 }, 500);
             }
         }
