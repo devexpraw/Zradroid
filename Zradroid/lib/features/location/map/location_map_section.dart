@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
 
 import 'osm_map_widget.dart';
@@ -16,9 +16,9 @@ class LocationMapSection extends StatefulWidget {
 class _LocationMapSectionState
     extends State<LocationMapSection> {
   final MapController locationController = MapController();
-  final FlutterMapController = MapController();
 
-  final mapController = flutter_map.MapController();
+  final fm.MapController mapController =
+      fm.MapController();
 
   LatLng currentPosition = const LatLng(-2.5, 118.0);
   LatLng? devicePosition;
