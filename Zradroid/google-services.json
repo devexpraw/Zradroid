@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "390691435578",
+    "project_id": "zradroid-78793",
+    "storage_bucket": "zradroid-78793.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:390691435578:android:954254714d7d92bf34b103",
+        "android_client_info": {
+          "package_name": "com.exprawdev.zradroid"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCg3mtpKJcZKafvC-ocf_DZqUMudHqxDI8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
