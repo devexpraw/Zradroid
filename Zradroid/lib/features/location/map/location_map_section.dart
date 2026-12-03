@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/device_service.dart';
 import 'osm_map_widget.dart';
 import 'map_controller.dart';
 
@@ -22,7 +22,10 @@ class _LocationMapSectionState extends State<LocationMapSection> {
   LatLng currentPosition = const LatLng(-2.5, 118.0);
   LatLng? devicePosition;
 
+  List<Map<String, dynamic>> childDevices = [];
+
   bool isLoading = false;
+  String? childLocationError;
 
   @override
   void initState() {
@@ -62,21 +65,21 @@ class _LocationMapSectionState extends State<LocationMapSection> {
 
     setState(() {
       isLoading = true;
+      childLocationError = null;
     });
 
+    // Load Parent GPS location.
     try {
       final position =
           await locationController.getCurrentLocation();
 
       if (!mounted) return;
 
-      // Update the device marker and current location.
       setState(() {
         currentPosition = position;
         devicePosition = position;
       });
 
-      // Move the actual map camera to the GPS coordinates.
       mapController.move(position, 16);
     } catch (error) {
       if (!mounted) return;
@@ -90,6 +93,44 @@ class _LocationMapSectionState extends State<LocationMapSection> {
           ),
         ),
       );
+    }
+
+    // Load all connected Child devices from the backend.
+    try {
+      final devices = await DeviceService.getConnectedDevices();
+
+      if (!mounted) return;
+
+      final locations = devices.map((device) {
+        return <String, dynamic>{
+          'deviceId': device.deviceId,
+          'deviceName': device.deviceName,
+          'platform': device.platform,
+          'latitude': device.latitude,
+          'longitude': device.longitude,
+          'accuracy': device.accuracy,
+          'recordedAt': device.recordedAt,
+          'lastSeenAt': device.lastSeenAt,
+        };
+      }).toList();
+
+      setState(() {
+        childDevices = locations;
+        childLocationError = null;
+      });
+    } on DeviceException catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        childLocationError = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        childLocationError =
+            'Unable to load Child GPS locations.';
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -121,16 +162,53 @@ class _LocationMapSectionState extends State<LocationMapSection> {
               mapController: mapController,
               initialPosition: currentPosition,
               devicePosition: devicePosition,
-              deviceName: 'This Device',
+              deviceName: 'Parent',
+              childDevices: childDevices,
               onRefresh: refreshLocation,
               onRecenter: recenterMap,
             ),
           ),
+
           if (isLoading)
             const Positioned(
               top: 12,
               left: 12,
-              child: CircularProgressIndicator(),
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFF20C4F4),
+                ),
+              ),
+            ),
+
+          if (childLocationError != null)
+            Positioned(
+              left: 10,
+              right: 10,
+              top: 10,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF102440),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.orangeAccent.withValues(
+                      alpha: 0.5,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  childLocationError!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.orangeAccent,
+                    fontSize: 10,
+                  ),
+                ),
+              ),
             ),
         ],
       ),
