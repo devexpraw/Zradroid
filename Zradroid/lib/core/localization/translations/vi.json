@@ -17,5 +17,19 @@
   "pairing_code": "Mã ghép nối 6 chữ số",
   "login": "Đăng nhập",
   "logout": "Đăng xuất",
-  "language": "Ngôn ngữ"
+  "language": "Ngôn ngữ",
+  "add_device": "Thêm thiết bị",
+  "pairing_instruction": "Nhập mã ghép nối gồm 6 chữ số do Zradroid tạo.",
+  "pairing_not_connected": "Dịch vụ ghép nối chưa được kết nối.",
+  "cancel": "Hủy",
+  "continue": "Tiếp tục",
+  "invalid_pairing_code": "Vui lòng nhập mã gồm 6 chữ số hợp lệ.",
+  "choose_language": "Chọn ngôn ngữ",
+  "manage_devices": "Quản lý các thiết bị đã kết nối",
+  "live_location": "Vị trí trực tiếp",
+  "connected_devices": "Thiết bị đã kết nối",
+  "monitoring_features": "Tính năng giám sát",
+  "monitoring_instruction": "Chọn tính năng để quản lý thiết bị đã được cấp quyền",
+  "no_device_connected": "Chưa có thiết bị nào được kết nối",
+  "add_zredroid_instruction": "Thêm thiết bị Zredroid để bắt đầu"
 }
