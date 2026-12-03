@@ -1,4 +1,3 @@
-
 {
   "app_name": "Zradroid",
   "dashboard": "แดชบอร์ด",
@@ -6,7 +5,7 @@
   "location": "ตำแหน่ง",
   "history": "ประวัติตำแหน่ง",
   "remote_camera": "กล้องระยะไกล",
-  "sound_around": "เสียงรอบตัว",
+  "sound_around": "เสียงรอบข้าง",
   "live_screen": "หน้าจอสด",
   "typed_text": "ข้อความที่พิมพ์",
   "notifications": "การแจ้งเตือน",
@@ -18,5 +17,19 @@
   "pairing_code": "รหัสจับคู่ 6 หลัก",
   "login": "เข้าสู่ระบบ",
   "logout": "ออกจากระบบ",
-  "language": "ภาษา"
+  "language": "ภาษา",
+  "add_device": "เพิ่มอุปกรณ์",
+  "pairing_instruction": "ป้อนรหัสจับคู่ 6 หลักที่สร้างโดย Zradroid",
+  "pairing_not_connected": "บริการจับคู่ยังไม่ได้เชื่อมต่อ",
+  "cancel": "ยกเลิก",
+  "continue": "ดำเนินการต่อ",
+  "invalid_pairing_code": "โปรดป้อนรหัส 6 หลักที่ถูกต้อง",
+  "choose_language": "เลือกภาษา",
+  "manage_devices": "จัดการอุปกรณ์ที่เชื่อมต่อ",
+  "live_location": "ตำแหน่งแบบเรียลไทม์",
+  "connected_devices": "อุปกรณ์ที่เชื่อมต่อ",
+  "monitoring_features": "ฟีเจอร์การตรวจสอบ",
+  "monitoring_instruction": "เลือกฟีเจอร์เพื่อจัดการอุปกรณ์ที่ได้รับอนุญาต",
+  "no_device_connected": "ยังไม่มีอุปกรณ์เชื่อมต่อ",
+  "add_zredroid_instruction": "เพิ่มอุปกรณ์ Zredroid เพื่อเริ่มต้น"
 }
