@@ -15,6 +15,7 @@ import {
     authenticateDevice,
     saveDeviceLocation,
     getDeviceLocations,
+    getDeviceRouteDates,
     getDeviceRouteHistory
 } from "./location/location_service.js";
 
@@ -266,6 +267,43 @@ export default {
                 return jsonResponse({
                     success: false,
                     error: "Unable to retrieve device locations."
+                }, 500);
+            }
+        }
+
+        // Parent retrieves available route history dates
+        if (
+            method === "GET" &&
+            path === "/api/devices/route-dates"
+        ) {
+            try {
+                const auth = await authenticateParent(request, env);
+
+                if (!auth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: auth.error
+                    }, auth.status);
+                }
+
+                const deviceId = url.searchParams.get("deviceId");
+
+                const result = await getDeviceRouteDates(
+                    env,
+                    auth.uid,
+                    deviceId
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Device route dates retrieval failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to retrieve device route dates."
                 }, 500);
             }
         }
