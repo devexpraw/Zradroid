@@ -60,6 +60,36 @@ export async function authenticateDevice(request, env) {
     };
 }
 
+// Record a heartbeat from an authenticated Child device.
+export async function recordDeviceHeartbeat(
+    env,
+    deviceId
+) {
+    const result = await env.DB
+        .prepare(
+            `UPDATE devices
+             SET last_seen_at = CURRENT_TIMESTAMP
+             WHERE id = ?
+               AND disconnected_at IS NULL`
+        )
+        .bind(deviceId)
+        .run();
+
+    if (!result.meta || result.meta.changes !== 1) {
+        return {
+            success: false,
+            status: 404,
+            error: "Connected device not found."
+        };
+    }
+
+    return {
+        success: true,
+        message: "Device heartbeat recorded.",
+        lastSeenAt: new Date().toISOString()
+    };
+}
+
 export async function saveDeviceLocation(
     env,
     deviceId,
