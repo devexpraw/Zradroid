@@ -13,6 +13,7 @@ import {
 
 import {
     authenticateDevice,
+    recordDeviceHeartbeat,
     saveDeviceLocation,
     getDeviceLocations,
     getDeviceRouteDates,
@@ -233,6 +234,43 @@ export default {
                 return jsonResponse({
                     success: false,
                     error: "Unable to save GPS location."
+                }, 500);
+            }
+        }
+
+        // Receive heartbeat from Zredroid
+        if (
+            method === "POST" &&
+            path === "/api/device/heartbeat"
+        ) {
+            try {
+                const deviceAuth = await authenticateChild(
+                    request,
+                    env
+                );
+
+                if (!deviceAuth.success) {
+                    return jsonResponse({
+                        success: false,
+                        error: deviceAuth.error
+                    }, deviceAuth.status);
+                }
+
+                const result = await recordDeviceHeartbeat(
+                    env,
+                    deviceAuth.device.id
+                );
+
+                return resultResponse(result);
+            } catch (error) {
+                logServerError(
+                    "Device heartbeat failed",
+                    error
+                );
+
+                return jsonResponse({
+                    success: false,
+                    error: "Unable to record device heartbeat."
                 }, 500);
             }
         }
