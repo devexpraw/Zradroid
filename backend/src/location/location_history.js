@@ -1,4 +1,3 @@
-
 const WIB_TIME_ZONE = "Asia/Jakarta";
 const ROUTE_DAY_START_HOUR = 7;
 
@@ -10,8 +9,6 @@ function getWibDateKey(timestamp) {
     }
 
     // A route day starts at 07:00 WIB.
-    // Shift the timestamp back by seven hours before
-    // determining its route date.
     const routeDate = new Date(
         date.getTime() - ROUTE_DAY_START_HOUR * 60 * 60 * 1000
     );
@@ -31,6 +28,24 @@ function getWibDateKey(timestamp) {
 }
 
 function validateLocationPoint(point) {
+    if (!point || typeof point !== "object") {
+        throw new Error("Invalid GPS location data.");
+    }
+
+    if (
+        point.latitude === null ||
+        point.latitude === undefined ||
+        String(point.latitude).trim() === "" ||
+        point.longitude === null ||
+        point.longitude === undefined ||
+        String(point.longitude).trim() === "" ||
+        point.recordedAt === null ||
+        point.recordedAt === undefined ||
+        String(point.recordedAt).trim() === ""
+    ) {
+        throw new Error("Invalid GPS location data.");
+    }
+
     const latitude = Number(point.latitude);
     const longitude = Number(point.longitude);
     const recordedDate = new Date(point.recordedAt);
